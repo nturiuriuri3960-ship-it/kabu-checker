@@ -107,8 +107,17 @@ def build_events(tickers, now):
     for t in tickers:
         code, name = str(t["code"]).strip().upper(), t.get("name", "")
         got = {}
+        man_dates = [datetime.strptime(m["date"], "%Y/%m/%d") for m in manual.get(code, [])]
+        oldest = (today - timedelta(days=400)).strftime("%Y/%m/%d")
         for d in earnings_from_yf(code):
-            got[d] = {"date": d, "type": "earn", "code": code, "title": f"{name} 決算発表", "src": "yfinance"}
+            if d < oldest:
+                continue
+            dt = datetime.strptime(d, "%Y/%m/%d")
+            if any(abs((dt - md).days) <= 10 for md in man_dates):
+                continue  # 手入力の日付を優先（yfinanceは日付がずれることがある）
+            future = dt.date() > today.date()
+            title = f"{name} 決算発表（予定・推定。会社の発表で要確認）" if future else f"{name} 決算発表"
+            got[d] = {"date": d, "type": "earn", "code": code, "title": title, "src": "yfinance"}
         if not got:  # 取れなかったときは前回の自動取得分を残す
             for (c, d), e in prev_earn.items():
                 if c == code and e.get("src") == "yfinance":

@@ -38,5 +38,6 @@ jobs:
             echo "変更なし"
           else
             git commit -m "株価データ更新 $(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')"
+            git pull --rebase origin main
             git push
           fi
