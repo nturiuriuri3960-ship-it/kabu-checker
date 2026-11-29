@@ -73,6 +73,11 @@ code{background:var(--card);padding:1px 6px;border-radius:6px;font-size:13px;ove
 .form label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}
 .form input,.form select{font:16px inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
 .del{min-height:32px;padding:0 10px;font-size:13px;margin-top:8px}
+#nf{height:64px;margin-top:10px;border-radius:12px;touch-action:none;cursor:grab}
+#nf>svg{cursor:inherit}
+.ranges{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ranges button{min-height:36px;padding:0 12px;font-size:14px}
+.ranges button.on{background:var(--ink);color:var(--bg)}
 </style>
 </head>
 <body>
@@ -90,6 +95,8 @@ code{background:var(--card);padding:1px 6px;border-radius:6px;font-size:13px;ove
 <div class="fig" id="vf"><svg id="vs" aria-label="出来高"></svg></div>
 <p class="lab">RSI（14日）</p>
 <div class="fig" id="rf"><svg id="rs" aria-label="RSI"></svg></div>
+<div class="fig" id="nf"><svg id="ns" aria-label="表示期間の調整バー"></svg></div>
+<div class="ranges" id="ranges"><button class="ghost" data-r="22">1か月</button><button class="ghost" data-r="66">3か月</button><button class="ghost" data-r="130">6か月</button><button class="ghost" data-r="0">全期間</button><span class="note" style="align-self:center">下のバーの左右の端をドラッグで拡大・縮小、真ん中をドラッグで移動</span></div>
 <div class="legend"><span><i style="border-color:var(--pink)"></i>25日線</span><span><i style="border-color:var(--teal)"></i>5日線</span><span><i style="border-color:var(--mute);border-top-style:dashed"></i>75日線</span><span>▲ 25日線を上抜けた日</span></div>
 <div class="toggles">
 <label><input type="checkbox" id="t5" checked> 5日線</label>
@@ -239,11 +246,11 @@ function analyze(rows){
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-let rows=[],A=null,sel=-1;
+let rows=[],A=null,sel=-1,va=0,vb=-1,viewRows=null;
 const css=n=>getComputedStyle(document.body).getPropertyValue(n).trim();
 
 function render(){
-  A=analyze(rows);sel=A.L;
+  A=analyze(rows);sel=A.L;if(viewRows!==rows){viewRows=rows;vb=A.L;va=Math.max(0,A.L-(rows.length>140?119:A.L));markRange()}
   const r=rows[A.L],prev=rows[A.L-1];
   $('lastinfo').textContent=`${r.d} 終値 ${yen(r.c)}（${pct(r.c/prev.c-1)}）`;
   const s1=A.S[0],on=A.S.filter(s=>s.st==='on').length,w=A.S.filter(s=>s.st==='watch').length;
@@ -303,40 +310,41 @@ function readout(i){
   const m=A.m25[i],dv=m?r.c/m-1:null,a=volAvg(A.v,i),vr=a&&r.v!=null?r.v/a:null;
   $('read').innerHTML=`<span><strong>${esc(r.d)}</strong></span><span>始 ${f(r.o)}</span><span>高 ${f(r.h)}</span><span>安 ${f(r.l)}</span><span>終 <strong>${f(r.c)}</strong></span><span>25日線 ${f(m)}${dv==null?'':'（'+pct(dv)+'）'}</span><span>出来高 <strong>${r.v==null?'—':(r.v/1e6).toFixed(1)+'百万'}</strong>（20日平均の <strong style="color:${vr>=1.5?'var(--teal)':'inherit'}">${vr?vr.toFixed(2)+'倍':'—'}</strong>）</span><span>RSI ${A.R[i]==null?'—':A.R[i].toFixed(0)}</span>`;
 }
-function geom(svg){const W=svg.clientWidth,H=svg.clientHeight,pl=8,pr=W<520?40:52,n=rows.length,step=(W-pl-pr)/n;return{W,H,pl,pr,n,step,x:i=>pl+step*(i+.5)}}
+const vis=i=>i>=va&&i<=vb;
+function geom(svg){const W=svg.clientWidth,H=svg.clientHeight,pl=8,pr=W<520?40:52,n=vb-va+1,step=(W-pl-pr)/n;return{W,H,pl,pr,n,step,x:i=>pl+step*(i-va+.5)}}
 function drawPrice(){
   const s=$('ps'),g=geom(s),ink=css('--ink'),mute=css('--mute'),line=css('--line'),pink='#ff2e7e',teal=css('--teal'),card=css('--card');
   const show={m5:$('t5').checked,m25:$('t25').checked,m75:$('t75').checked&&rows.length>=75};
-  const vals=[];rows.forEach((r,i)=>{vals.push(r.h??r.c,r.l??r.c);if(show.m25&&A.m25[i])vals.push(A.m25[i]);if(show.m5&&A.m5[i])vals.push(A.m5[i]);if(show.m75&&A.m75[i])vals.push(A.m75[i])});
+  const vals=[];rows.forEach((r,i)=>{if(!vis(i))return;vals.push(r.h??r.c,r.l??r.c);if(show.m25&&A.m25[i])vals.push(A.m25[i]);if(show.m5&&A.m5[i])vals.push(A.m5[i]);if(show.m75&&A.m75[i])vals.push(A.m75[i])});
   let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.08;lo-=pad;hi+=pad;
   const top=14,bot=24,y=v=>top+(hi-v)/(hi-lo)*(g.H-top-bot);
   let o='';
   for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3,yy=y(v);o+=`<line x1="${g.pl}" x2="${g.W-g.pr}" y1="${yy}" y2="${yy}" stroke="${line}" stroke-width="1"/><text x="${g.W-g.pr+6}" y="${yy+4}" font-size="11" fill="${mute}">${Math.round(v).toLocaleString('ja-JP')}</text>`}
-  const xl=g.W<520?[0,rows.length-1]:[0,Math.floor(rows.length/2),rows.length-1];
+  const xl=g.W<520?[va,vb]:[va,Math.floor((va+vb)/2),vb];
   xl.forEach((i,k)=>{o+=`<text x="${g.x(i)}" y="${g.H-6}" font-size="11" fill="${mute}" text-anchor="${k===0?'start':k===xl.length-1?'end':'middle'}">${esc(rows[i].d.replace(/^\d{4}[\/\-.]/,''))}</text>`});
   o+=vline(g,top,bot,ink);
   const bw=Math.max(1.5,g.step*.6);
-  rows.forEach((r,i)=>{const x=g.x(i);if(r.o==null){o+=`<circle cx="${x}" cy="${y(r.c)}" r="2.5" fill="${ink}"/>`;return}
+  rows.forEach((r,i)=>{if(!vis(i))return;const x=g.x(i);if(r.o==null){o+=`<circle cx="${x}" cy="${y(r.c)}" r="2.5" fill="${ink}"/>`;return}
     const upc=r.c>=r.o,y1=y(Math.max(r.o,r.c)),y2=y(Math.min(r.o,r.c));
     o+=`<line x1="${x}" x2="${x}" y1="${y(r.h)}" y2="${y(r.l)}" stroke="${ink}" stroke-width="1"/><rect x="${x-bw/2}" y="${y1}" width="${bw}" height="${Math.max(1,y2-y1)}" fill="${upc?card:ink}" stroke="${ink}" stroke-width="1"/>`});
-  const path=(arr,col,w,dash)=>{let d='';arr.forEach((v,i)=>{if(v==null)return;d+=(d?'L':'M')+g.x(i).toFixed(1)+' '+y(v).toFixed(1)});return d?`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" ${dash?'stroke-dasharray="5 4"':''} stroke-linejoin="round" stroke-linecap="round"/>`:''};
+  const path=(arr,col,w,dash)=>{let d='';arr.forEach((v,i)=>{if(v==null||!vis(i))return;d+=(d?'L':'M')+g.x(i).toFixed(1)+' '+y(v).toFixed(1)});return d?`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" ${dash?'stroke-dasharray="5 4"':''} stroke-linejoin="round" stroke-linecap="round"/>`:''};
   if(show.m75)o+=path(A.m75,mute,1.5,true);
   if(show.m5)o+=path(A.m5,teal,1.5);
   if(show.m25)o+=path(A.m25,pink,2.5);
   const stop=stopLine();if(stop&&stop>lo&&stop<hi)o+=`<line x1="${g.pl}" x2="${g.W-g.pr}" y1="${y(stop)}" y2="${y(stop)}" stroke="${pink}" stroke-width="1.5"/><text x="${g.pl+4}" y="${y(stop)+14}" font-size="11" fill="${pink}">撤退 ${Math.round(stop).toLocaleString('ja-JP')}</text>`;
   const T=tradesNow(),TB=T.filter(t=>t.side==='買');if(T.length){const tl=css('--teal');const q=TB.reduce((a,t)=>a+t.q,0),avg=q?TB.reduce((a,t)=>a+t.amt,0)/q:0;if(avg>lo&&avg<hi)o+=`<line x1="${g.pl}" x2="${g.W-g.pr}" y1="${y(avg)}" y2="${y(avg)}" stroke="${tl}" stroke-dasharray="6 4" stroke-width="1.5"/><text x="${g.pl+4}" y="${y(avg)-5}" font-size="11" fill="${tl}">平均取得 ${Math.round(avg).toLocaleString('ja-JP')}</text>`;
-    T.forEach(t=>{const x=g.x(t.i),yy=y(t.px);o+=`<circle cx="${x}" cy="${yy}" r="9" fill="${t.side==='売'?ink:tl}" stroke="${card}" stroke-width="2"/><text x="${x}" y="${yy+4}" font-size="11" font-weight="700" fill="${t.side==='売'?card:'#fff'}" text-anchor="middle">${esc(t.side)}</text>`})}
-  A.crossUp.forEach(i=>{const x=g.x(i),yy=y(rows[i].l??rows[i].c)+12;o+=`<path d="M${x} ${yy-6}L${x-5} ${yy+3}L${x+5} ${yy+3}Z" fill="${pink}"/>`});
+    T.filter(t=>vis(t.i)).forEach(t=>{const x=g.x(t.i),yy=y(t.px);o+=`<circle cx="${x}" cy="${yy}" r="9" fill="${t.side==='売'?ink:tl}" stroke="${card}" stroke-width="2"/><text x="${x}" y="${yy+4}" font-size="11" font-weight="700" fill="${t.side==='売'?card:'#fff'}" text-anchor="middle">${esc(t.side)}</text>`})}
+  A.crossUp.filter(vis).forEach(i=>{const x=g.x(i),yy=y(rows[i].l??rows[i].c)+12;o+=`<path d="M${x} ${yy-6}L${x-5} ${yy+3}L${x+5} ${yy+3}Z" fill="${pink}"/>`});
   s.innerHTML=o;
 }
-function vline(g,top,bot,ink){return sel<0?'':`<line x1="${g.x(sel)}" x2="${g.x(sel)}" y1="${top}" y2="${g.H-bot}" stroke="${ink}" stroke-opacity=".55" stroke-dasharray="3 3"/>`}
+function vline(g,top,bot,ink){return !vis(sel)?'':`<line x1="${g.x(sel)}" x2="${g.x(sel)}" y1="${top}" y2="${g.H-bot}" stroke="${ink}" stroke-opacity=".55" stroke-dasharray="3 3"/>`}
 function drawVol(){
   const s=$('vs'),g=geom(s),mute=css('--mute'),line=css('--line'),ink=css('--ink'),teal=css('--teal'),pink='#ff2e7e';
   const avs=rows.map((_,i)=>volAvg(A.v,i));
-  const mx=Math.max(...rows.map(r=>r.v||0),...avs.map(a=>a?a*1.5:0));if(!rows.some(r=>r.v)){s.innerHTML=`<text x="12" y="40" font-size="13" fill="${mute}">出来高データなし</text>`;return}
+  const mx=Math.max(1,...rows.map((r,i)=>vis(i)?r.v||0:0),...avs.map((a,i)=>a&&vis(i)?a*1.5:0));if(!rows.some(r=>r.v)){s.innerHTML=`<text x="12" y="40" font-size="13" fill="${mute}">出来高データなし</text>`;return}
   const top=6,bot=4,y=v=>top+(1-v/mx)*(g.H-top-bot),bw=Math.max(1.5,g.step*.7);let o='';
-  rows.forEach((r,i)=>{if(r.v==null)return;const hi=avs[i]&&r.v>=avs[i]*1.5;o+=`<rect x="${g.x(i)-bw/2}" y="${y(r.v)}" width="${bw}" height="${g.H-bot-y(r.v)}" rx="1" fill="${i===sel?ink:hi?teal:line}"/>`});
-  const pth=(k,col,dash)=>{let d='';avs.forEach((a,i)=>{if(a==null)return;d+=(d?'L':'M')+g.x(i).toFixed(1)+' '+y(a*k).toFixed(1)});return d?`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.5" ${dash?'stroke-dasharray="4 3"':''}/>`:''};
+  rows.forEach((r,i)=>{if(r.v==null||!vis(i))return;const hi=avs[i]&&r.v>=avs[i]*1.5;o+=`<rect x="${g.x(i)-bw/2}" y="${y(r.v)}" width="${bw}" height="${g.H-bot-y(r.v)}" rx="1" fill="${i===sel?ink:hi?teal:line}"/>`});
+  const pth=(k,col,dash)=>{let d='';avs.forEach((a,i)=>{if(a==null||!vis(i))return;d+=(d?'L':'M')+g.x(i).toFixed(1)+' '+y(a*k).toFixed(1)});return d?`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.5" ${dash?'stroke-dasharray="4 3"':''}/>`:''};
   o+=pth(1,mute,false)+pth(1.5,pink,true)+vline(g,top,bot,ink);
   o+=`<text x="${g.W-g.pr+6}" y="16" font-size="11" fill="${mute}">${(mx/1e6).toFixed(0)}百万</text>`;
   s.innerHTML=o;
@@ -345,15 +353,46 @@ function drawRsi(){
   const s=$('rs'),g=geom(s),mute=css('--mute'),line=css('--line'),ink=css('--ink'),pink='#ff2e7e';
   const top=8,bot=8,y=v=>top+(100-v)/100*(g.H-top-bot);let o=`<rect x="${g.pl}" y="${y(30)}" width="${g.W-g.pl-g.pr}" height="${y(0)-y(30)}" fill="${pink}" opacity=".08"/>`;
   [30,70].forEach(v=>{o+=`<line x1="${g.pl}" x2="${g.W-g.pr}" y1="${y(v)}" y2="${y(v)}" stroke="${line}" stroke-dasharray="4 3"/><text x="${g.W-g.pr+6}" y="${y(v)+4}" font-size="11" fill="${mute}">${v}</text>`});
-  let d='';A.R.forEach((v,i)=>{if(v==null)return;d+=(d?'L':'M')+g.x(i).toFixed(1)+' '+y(v).toFixed(1)});
+  let d='';A.R.forEach((v,i)=>{if(v==null||!vis(i))return;d+=(d?'L':'M')+g.x(i).toFixed(1)+' '+y(v).toFixed(1)});
   o+=`<path d="${d}" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linejoin="round"/>`+vline(g,top,bot,ink);
-  if(sel>=0&&A.R[sel]!=null)o+=`<circle cx="${g.x(sel)}" cy="${y(A.R[sel])}" r="3.5" fill="${pink}"/>`;
+  if(vis(sel)&&A.R[sel]!=null)o+=`<circle cx="${g.x(sel)}" cy="${y(A.R[sel])}" r="3.5" fill="${pink}"/>`;
   s.innerHTML=o;
 }
-function drawAll(){if(!A)return;drawPrice();drawVol();drawRsi();readout(sel)}
-const ro=new ResizeObserver(()=>drawAll());['pf','vf','rf'].forEach(id=>ro.observe($(id)));
+function drawNav(){
+  const s=$('ns'),W=s.clientWidth,H=s.clientHeight,pl=8,pr=8,n=rows.length,ink=css('--ink'),mute=css('--mute'),line=css('--line'),pink='#ff2e7e',card=css('--card');
+  const X=i=>pl+(W-pl-pr)*(i+.5)/n,c=A.c,lo=Math.min(...c),hi=Math.max(...c),Y=v=>8+(hi-v)/(hi-lo||1)*(H-16);
+  let d='';c.forEach((v,i)=>{d+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)});
+  const xa=X(va)-(W-pl-pr)/n/2,xb=X(vb)+(W-pl-pr)/n/2;
+  let o=`<path d="${d}" fill="none" stroke="${mute}" stroke-width="1.5"/>`;
+  o+=`<rect x="0" y="0" width="${Math.max(0,xa)}" height="${H}" fill="${ink}" opacity=".12"/><rect x="${xb}" y="0" width="${Math.max(0,W-xb)}" height="${H}" fill="${ink}" opacity=".12"/>`;
+  o+=`<rect x="${xa}" y="1" width="${Math.max(2,xb-xa)}" height="${H-2}" fill="none" stroke="${pink}" stroke-width="2" rx="4"/>`;
+  [xa,xb].forEach(x=>{o+=`<rect x="${x-6}" y="${H/2-16}" width="12" height="32" rx="4" fill="${pink}"/><line x1="${x-2}" x2="${x-2}" y1="${H/2-8}" y2="${H/2+8}" stroke="${card}" stroke-width="1.5"/><line x1="${x+2}" x2="${x+2}" y1="${H/2-8}" y2="${H/2+8}" stroke="${card}" stroke-width="1.5"/>`});
+  o+=`<text x="${Math.min(Math.max(xa+4,4),W-120)}" y="14" font-size="11" fill="${ink}">${esc(rows[va].d.replace(/^\d{4}\//,''))}〜${esc(rows[vb].d.replace(/^\d{4}\//,''))}（${vb-va+1}日）</text>`;
+  s.innerHTML=o;
+}
+function markRange(){document.querySelectorAll('#ranges button').forEach(b=>{const r=Number(b.dataset.r);b.classList.toggle('on',A&&(r?vb===A.L&&vb-va+1===Math.min(r,rows.length):va===0&&vb===A.L))})}
+function drawAll(){if(!A)return;if(sel<va||sel>vb)sel=vb;drawPrice();drawVol();drawRsi();drawNav();readout(sel)}
+let rafPending=false;function redraw(){if(rafPending)return;rafPending=true;requestAnimationFrame(()=>{rafPending=false;drawAll();markRange()})}
+{const el=$('ns'),MIN=10;let mode=null,x0=0,a0=0,b0=0;
+  const idx=e=>{const b=el.getBoundingClientRect(),W=b.width;return (e.clientX-b.left-8)/(W-16)*rows.length};
+  const pxPerRow=()=>(el.getBoundingClientRect().width-16)/rows.length;
+  el.addEventListener('pointerdown',e=>{if(!A)return;const b=el.getBoundingClientRect(),x=e.clientX-b.left,xa=8+va*pxPerRow(),xb=8+(vb+1)*pxPerRow();
+    mode=Math.abs(x-xa)<=16?'l':Math.abs(x-xb)<=16?'r':(x>xa&&x<xb)?'pan':'jump';x0=e.clientX;a0=va;b0=vb;
+    if(mode==='jump'){const w=vb-va,c=Math.round(idx(e));va=Math.max(0,Math.min(rows.length-1-w,c-Math.round(w/2)));vb=va+w;mode='pan';a0=va;b0=vb;redraw()}
+    try{el.setPointerCapture(e.pointerId)}catch(_){};e.preventDefault()});
+  el.addEventListener('pointermove',e=>{if(!mode)return;const dr=Math.round((e.clientX-x0)/pxPerRow()),N=rows.length-1;
+    if(mode==='l')va=Math.max(0,Math.min(b0-MIN+1,a0+dr));
+    else if(mode==='r')vb=Math.min(N,Math.max(a0+MIN-1,b0+dr));
+    else{const w=b0-a0;va=Math.max(0,Math.min(N-w,a0+dr));vb=va+w}
+    redraw()});
+  ['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,()=>{mode=null}));
+  el.addEventListener('wheel',e=>{if(!A)return;e.preventDefault();const N=rows.length-1,w=vb-va,k=Math.round(Math.max(1,w*0.1))*(e.deltaY>0?1:-1);
+    va=Math.max(0,Math.min(vb-MIN+1,va-k));redraw()},{passive:false});
+}
+document.querySelectorAll('#ranges button').forEach(b=>b.addEventListener('click',()=>{if(!A)return;const r=Number(b.dataset.r);vb=A.L;va=r?Math.max(0,A.L-r+1):0;redraw()}));
+const ro=new ResizeObserver(()=>drawAll());['pf','vf','rf','nf'].forEach(id=>ro.observe($(id)));
 ['ps','vs','rs'].forEach(id=>{const el=$(id);let down=false;
-  const pick=e=>{const g=geom(el),b=el.getBoundingClientRect();let i=Math.floor((e.clientX-b.left-g.pl)/g.step);i=Math.max(0,Math.min(rows.length-1,i));if(i!==sel){sel=i;drawAll()}};
+  const pick=e=>{const g=geom(el),b=el.getBoundingClientRect();let i=va+Math.floor((e.clientX-b.left-g.pl)/g.step);i=Math.max(va,Math.min(vb,i));if(i!==sel){sel=i;drawAll()}};
   el.addEventListener('pointerdown',e=>{down=true;pick(e);try{el.setPointerCapture(e.pointerId)}catch(_){}});
   el.addEventListener('pointermove',e=>{if(down||e.pointerType==='mouse')pick(e)});
   ['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,()=>{down=false}));});
