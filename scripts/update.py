@@ -56,6 +56,74 @@ def load(name: str):
     return None
 
 
+def second_fridays(start, end):
+    """毎月第2金曜（SQ）。祝日のずれは考えない。"""
+    out = []
+    y, m = start.year, start.month
+    while (y, m) <= (end.year, end.month):
+        d = datetime(y, m, 1)
+        first_fri = d + timedelta(days=(4 - d.weekday()) % 7)
+        sq = first_fri + timedelta(days=7)
+        if start.date() <= sq.date() <= end.date():
+            major = m in (3, 6, 9, 12)
+            out.append({"date": sq.strftime("%Y/%m/%d"), "type": "sq",
+                        "title": "メジャーSQ（日経225先物・オプション）" if major else "SQ（日経225オプション）"})
+        m += 1
+        if m > 12:
+            y, m = y + 1, 1
+    return out
+
+
+def earnings_from_yf(code: str):
+    """yfinanceから決算発表日を取る（取れなければ空）。"""
+    dates = set()
+    tk = yf.Ticker(f"{code}.T")
+    try:
+        df = tk.get_earnings_dates(limit=12)
+        if df is not None and not df.empty:
+            for ts in df.index:
+                dates.add(pd.Timestamp(ts).tz_convert("Asia/Tokyo").strftime("%Y/%m/%d") if pd.Timestamp(ts).tzinfo else pd.Timestamp(ts).strftime("%Y/%m/%d"))
+    except Exception as e:  # noqa: BLE001
+        print(f"  {code}: 決算日(get_earnings_dates)取得エラー {e}")
+    try:
+        cal = tk.calendar
+        ed = cal.get("Earnings Date") if isinstance(cal, dict) else None
+        for d in ed or []:
+            dates.add(pd.Timestamp(d).strftime("%Y/%m/%d"))
+    except Exception as e:  # noqa: BLE001
+        print(f"  {code}: 決算日(calendar)取得エラー {e}")
+    return sorted(dates)
+
+
+def build_events(tickers, now):
+    ev_dir = ROOT / "events"
+    macro = json.loads((ev_dir / "macro.json").read_text(encoding="utf-8"))
+    manual = json.loads((ev_dir / "earnings_manual.json").read_text(encoding="utf-8"))
+    today = datetime.now(JST).replace(tzinfo=None)
+    events = list(macro["events"])
+    events += second_fridays(today - timedelta(days=400), today + timedelta(days=120))
+    prev = load("events") or {}
+    prev_earn = {(e["code"], e["date"]): e for e in prev.get("events", []) if e.get("type") == "earn"}
+    for t in tickers:
+        code, name = str(t["code"]).strip().upper(), t.get("name", "")
+        got = {}
+        for d in earnings_from_yf(code):
+            got[d] = {"date": d, "type": "earn", "code": code, "title": f"{name} 決算発表", "src": "yfinance"}
+        if not got:  # 取れなかったときは前回の自動取得分を残す
+            for (c, d), e in prev_earn.items():
+                if c == code and e.get("src") == "yfinance":
+                    got[d] = e
+        for m in manual.get(code, []):
+            got[m["date"]] = {"date": m["date"], "type": "earn", "code": code, "title": f"{name} {m['title']}", "src": "manual"}
+        events += got.values()
+        time.sleep(1)
+    events.sort(key=lambda e: (e["date"], e["type"]))
+    sources = dict(macro.get("sources", {}))
+    sources["earn"] = ["yfinance（Yahoo!ファイナンス）", "events/earnings_manual.json（手入力）"]
+    sources["sq"] = ["毎月第2金曜を計算（祝日のずれは考えない）"]
+    save("events", {"updated": now, "sources": sources, "events": events})
+
+
 def main():
     DATA.mkdir(exist_ok=True)
     tickers = json.loads((ROOT / "tickers.json").read_text(encoding="utf-8"))
@@ -82,6 +150,11 @@ def main():
     nk = fetch("^N225")
     if nk:
         save("N225", {"code": "N225", "name": "日経平均", "fetched": now, "rows": nk})
+
+    try:
+        build_events(tickers, now)
+    except Exception as e:  # noqa: BLE001
+        print(f"イベントの作成に失敗: {e}")
 
     (DATA / "list.json").write_text(
         json.dumps({"updated": now, "tickers": listing}, ensure_ascii=False, indent=1), encoding="utf-8"

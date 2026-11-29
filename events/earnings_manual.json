@@ -1,0 +1,32 @@
+{
+ "_説明": "yfinanceで取れない決算発表日を手で足す。キーは証券コード。dateは発表日（YYYY/MM/DD）。",
+ "285A": [
+  {
+   "date": "2026/02/12",
+   "title": "決算発表（2026年3月期 3Q）",
+   "source": "https://www.kioxia-holdings.com/ja-jp/ir/calendar.html"
+  },
+  {
+   "date": "2026/05/15",
+   "title": "決算発表（2026年3月期 通期）",
+   "source": "https://finance.matsui.co.jp/stock/285A/settlement/index"
+  },
+  {
+   "date": "2026/07/31",
+   "title": "決算発表（2027年3月期 1Q）",
+   "source": "https://www.itmedia.co.jp/business/spv/2607/31/news108.html"
+  },
+  {
+   "date": "2026/10/30",
+   "title": "決算発表（2027年3月期 2Q）",
+   "source": "https://www.kioxia-holdings.com/ja-jp/top.html"
+  }
+ ],
+ "6857": [
+  {
+   "date": "2026/10/28",
+   "title": "決算発表（2027年3月期 2Q）",
+   "source": "https://www.sbbit.jp/article/st/187869"
+  }
+ ]
+}

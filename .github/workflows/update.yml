@@ -9,6 +9,8 @@ on:
   push:
     paths:
       - tickers.json
+      - events/**
+      - scripts/**
 
 permissions:
   contents: write
