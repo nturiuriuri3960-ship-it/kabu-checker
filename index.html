@@ -80,7 +80,8 @@ code{background:var(--card);padding:1px 6px;border-radius:6px;font-size:13px;ove
 .ranges button.on{background:var(--ink);color:var(--bg)}
 .evt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .evt label{display:flex;align-items:center;gap:6px;font-size:13px;background:var(--card);padding:6px 10px;border-radius:10px;min-height:36px;cursor:pointer}
-.evt i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.evt i{width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font:700 11px/1 system-ui,sans-serif;font-style:normal;box-sizing:border-box}
+.evt i.est{background:transparent!important;border:2px dashed;}
 </style>
 </head>
 <body>
@@ -319,7 +320,8 @@ const FUT=21;let fut=[],EVM={};
 const NA=()=>rows.length+fut.length;
 const dateAt=i=>i<rows.length?rows[i].d:(fut[i-rows.length]||'');
 function bizDays(d,n){const [y,m,dd]=d.split(/[\/\-.]/).map(Number);const t=new Date(Date.UTC(y,m-1,dd)),out=[];while(out.length<n){t.setUTCDate(t.getUTCDate()+1);const w=t.getUTCDay();if(w===0||w===6)continue;out.push(`${t.getUTCFullYear()}/${String(t.getUTCMonth()+1).padStart(2,'0')}/${String(t.getUTCDate()).padStart(2,'0')}`)}return out}
-const EVT={fomc:{n:'FOMC',c:'#6250d6'},boj:{n:'日銀会合',c:'#eb6834'},earn:{n:'決算発表',c:'#eda100'},cpi:{n:'米CPI',c:'#1baf7a'},jobs:{n:'米雇用統計',c:'#2a78d6'},sq:{n:'SQ',c:'#898781'}};
+const EVT={fomc:{n:'FOMC',c:'#6250d6',a:'F'},boj:{n:'日銀会合',c:'#eb6834',a:'日'},earn:{n:'決算発表',c:'#eda100',a:'決'},cpi:{n:'米CPI',c:'#1baf7a',a:'C'},jobs:{n:'米雇用統計',c:'#2a78d6',a:'雇'},sq:{n:'SQ',c:'#898781',a:'S'}};
+const isEst=e=>/推定/.test(e.title||'');
 let evOn={};try{evOn=JSON.parse(localStorage.getItem('kc-evt')||'{}')}catch(e){}
 Object.keys(EVT).forEach(k=>{if(evOn[k]===undefined)evOn[k]=true});
 const curCode=()=>cur==='kx'?'285A':cur==='adv'?'6857':String(cur);
@@ -327,7 +329,7 @@ function setEvents(j){EVM={};(j&&j.events||[]).forEach(e=>{(EVM[e.date]=EVM[e.da
 function eventsAt(i){return (EVM[dateAt(i)]||[]).filter(e=>EVT[e.type]&&evOn[e.type]&&(e.type!=='earn'||e.code===curCode()))}
 function evSpan(i){return eventsAt(i).map(e=>`<span style="color:${EVT[e.type].c};font-weight:500">● ${esc(e.title)}</span>`).join('')}
 function readoutX(i){if(i>=rows.length){$('read').innerHTML=`<span><strong>${esc(dateAt(i))}</strong>（これから）</span><span>終 —</span><span>25日線 —</span><span>出来高 —</span><span>RSI —</span>`+evSpan(i);return}readout(i);$('read').insertAdjacentHTML('beforeend',evSpan(i))}
-$('evt').innerHTML=Object.entries(EVT).map(([k,v])=>`<label><input type="checkbox" data-ev="${k}" ${evOn[k]?'checked':''}><i style="background:${v.c}"></i>${v.n}</label>`).join('');
+$('evt').innerHTML=Object.entries(EVT).map(([k,v])=>`<label><input type="checkbox" data-ev="${k}" ${evOn[k]?'checked':''}><i style="background:${v.c}">${v.a}</i>${v.n}</label>`).join('')+`<span class="note" style="display:flex;align-items:center;gap:6px"><i class="est" style="border-color:${EVT.earn.c};color:${EVT.earn.c}">決</i>点線の丸＝推定の日</span>`;
 document.querySelectorAll('#evt input').forEach(x=>x.addEventListener('change',()=>{evOn[x.dataset.ev]=x.checked;try{localStorage.setItem('kc-evt',JSON.stringify(evOn))}catch(e){}if(A)drawAll()}));
 function geom(svg){const W=svg.clientWidth,H=svg.clientHeight,pl=8,pr=W<520?40:52,n=vb-va+1,step=(W-pl-pr)/n;return{W,H,pl,pr,n,step,x:i=>pl+step*(i-va+.5)}}
 function drawPrice(){
@@ -335,7 +337,8 @@ function drawPrice(){
   const show={m5:$('t5').checked,m25:$('t25').checked,m75:$('t75').checked&&rows.length>=75};
   const vals=[];rows.forEach((r,i)=>{if(!vis(i))return;vals.push(r.h??r.c,r.l??r.c);if(show.m25&&A.m25[i])vals.push(A.m25[i]);if(show.m5&&A.m5[i])vals.push(A.m5[i]);if(show.m75&&A.m75[i])vals.push(A.m75[i])});
   let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.08;lo-=pad;hi+=pad;
-  const top=14,bot=24,y=v=>top+(hi-v)/(hi-lo)*(g.H-top-bot);
+  let ms=0;for(let i=va;i<=vb;i++)ms=Math.max(ms,eventsAt(i).length);
+  const top=14+(ms?ms*20+2:0),bot=24,y=v=>top+(hi-v)/(hi-lo)*(g.H-top-bot);
   let o='';
   for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3,yy=y(v);o+=`<line x1="${g.pl}" x2="${g.W-g.pr}" y1="${yy}" y2="${yy}" stroke="${line}" stroke-width="1"/><text x="${g.W-g.pr+6}" y="${yy+4}" font-size="11" fill="${mute}">${Math.round(v).toLocaleString('ja-JP')}</text>`}
   const xl=g.W<520?[va,vb]:[va,Math.floor((va+vb)/2),vb];
@@ -353,7 +356,9 @@ function drawPrice(){
   const T=tradesNow(),TB=T.filter(t=>t.side==='買');if(T.length){const tl=css('--teal');const q=TB.reduce((a,t)=>a+t.q,0),avg=q?TB.reduce((a,t)=>a+t.amt,0)/q:0;if(avg>lo&&avg<hi)o+=`<line x1="${g.pl}" x2="${g.W-g.pr}" y1="${y(avg)}" y2="${y(avg)}" stroke="${tl}" stroke-dasharray="6 4" stroke-width="1.5"/><text x="${g.pl+4}" y="${y(avg)-5}" font-size="11" fill="${tl}">平均取得 ${Math.round(avg).toLocaleString('ja-JP')}</text>`;
     T.filter(t=>vis(t.i)).forEach(t=>{const x=g.x(t.i),yy=y(t.px);o+=`<circle cx="${x}" cy="${yy}" r="9" fill="${t.side==='売'?ink:'#e60033'}" stroke="${card}" stroke-width="2"/><text x="${x}" y="${yy+4}" font-size="11" font-weight="700" fill="${t.side==='売'?card:'#fff'}" text-anchor="middle">${esc(t.side)}</text>`})}
   if(vis(A.L)&&vb>A.L){const xs=(g.x(A.L)+g.x(A.L+1))/2;o+=`<line x1="${xs}" x2="${xs}" y1="${top}" y2="${g.H-bot}" stroke="${mute}" stroke-dasharray="2 4"/><text x="${xs+4}" y="${g.H-bot-4}" font-size="11" fill="${mute}">これから</text>`}
-  for(let i=va;i<=vb;i++){const L=eventsAt(i);if(!L.length)continue;const x=g.x(i);L.forEach((e,k)=>{o+=`<circle cx="${x}" cy="${5+k*7}" r="3.2" fill="${EVT[e.type].c}" stroke="${card}" stroke-width="1"/>`})}
+  for(let i=va;i<=vb;i++){const L=eventsAt(i);if(!L.length)continue;const x=g.x(i),yb=13+(L.length-1)*20+10;
+    o+=`<line x1="${x}" x2="${x}" y1="${yb}" y2="${g.H-bot}" stroke="${mute}" stroke-opacity=".45" stroke-dasharray="2 3"/>`;
+    L.forEach((e,k)=>{const c=EVT[e.type].c,cy=13+k*20;o+=isEst(e)?`<circle cx="${x}" cy="${cy}" r="8.5" fill="${card}" stroke="${c}" stroke-width="2" stroke-dasharray="3 2"/><text x="${x}" y="${cy+4}" font-size="11" font-weight="700" fill="${c}" text-anchor="middle">${EVT[e.type].a}</text>`:`<circle cx="${x}" cy="${cy}" r="9" fill="${c}" stroke="${card}" stroke-width="1.5"/><text x="${x}" y="${cy+4}" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">${EVT[e.type].a}</text>`})}
   A.crossUp.filter(vis).forEach(i=>{const x=g.x(i),yy=y(rows[i].l??rows[i].c)+12;o+=`<path d="M${x} ${yy-6}L${x-5} ${yy+3}L${x+5} ${yy+3}Z" fill="${pink}"/>`});
   if(vis(sel)){const lb=dateAt(sel),tw=lb.length*7+12,cx=Math.max(g.pl+tw/2,Math.min(g.W-g.pr-tw/2,g.x(sel)));o+=`<rect x="${cx-tw/2}" y="${g.H-20}" width="${tw}" height="18" rx="4" fill="${ink}"/><text x="${cx}" y="${g.H-7}" font-size="11" font-weight="700" fill="${card}" text-anchor="middle">${esc(lb)}</text>`}
   s.innerHTML=o;
