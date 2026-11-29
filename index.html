@@ -82,6 +82,9 @@ code{background:var(--card);padding:1px 6px;border-radius:6px;font-size:13px;ove
 .evt label{display:flex;align-items:center;gap:6px;font-size:13px;background:var(--card);padding:6px 10px;border-radius:10px;min-height:36px;cursor:pointer}
 .evt i{width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font:700 11px/1 system-ui,sans-serif;font-style:normal;box-sizing:border-box}
 .evt i.est{background:transparent!important;border:2px dashed;}
+.vtog{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;vertical-align:middle}
+.vtog button{min-height:28px;padding:0 10px;font-size:12px;border:0;border-radius:0;background:transparent;color:var(--mute)}
+.vtog button.on{background:var(--ink);color:var(--bg)}
 </style>
 </head>
 <body>
@@ -95,7 +98,7 @@ code{background:var(--card);padding:1px 6px;border-radius:6px;font-size:13px;ove
 
 <div class="read" id="read"></div>
 <div class="fig" id="pf"><svg id="ps" aria-label="ローソク足と移動平均線"></svg></div>
-<p class="lab">出来高　<span style="color:var(--teal)">■</span> 20日平均の1.5倍以上　<span style="color:var(--mute)">―</span> 20日平均　<span style="color:var(--pink)">┅</span> 1.5倍ライン</p>
+<p class="lab"><span class="vtog" role="group" aria-label="出来高と売買代金の切り替え"><button class="on" data-vm="v">出来高</button><button data-vm="a">売買代金（概算）</button></span>　<span style="color:var(--teal)">■</span> 20日平均の1.5倍以上　<span style="color:var(--mute)">―</span> 20日平均　<span style="color:var(--pink)">┅</span> 1.5倍ライン　<span id="vnote"></span></p>
 <div class="fig" id="vf"><svg id="vs" aria-label="出来高"></svg></div>
 <p class="lab">RSI（14日）</p>
 <div class="fig" id="rf"><svg id="rs" aria-label="RSI"></svg></div>
@@ -255,7 +258,7 @@ let rows=[],A=null,sel=-1,va=0,vb=-1,viewRows=null;
 const css=n=>getComputedStyle(document.body).getPropertyValue(n).trim();
 
 function render(){
-  A=analyze(rows);sel=A.L;if(viewRows!==rows){viewRows=rows;fut=bizDays(rows[A.L].d,FUT);vb=A.L+fut.length;va=Math.max(0,A.L-(rows.length>140?119:A.L));markRange()}
+  A=analyze(rows);A.amt=rows.map(r=>r.v==null?null:r.v*r.c);sel=A.L;if(viewRows!==rows){viewRows=rows;fut=bizDays(rows[A.L].d,FUT);vb=A.L+fut.length;va=Math.max(0,A.L-(rows.length>140?119:A.L));markRange()}
   const r=rows[A.L],prev=rows[A.L-1];
   $('lastinfo').textContent=`${r.d} 終値 ${yen(r.c)}（${pct(r.c/prev.c-1)}）`;
   const s1=A.S[0],on=A.S.filter(s=>s.st==='on').length,w=A.S.filter(s=>s.st==='watch').length;
@@ -313,9 +316,14 @@ function renderTrades(){
 function readout(i){
   const r=rows[i];const f=x=>x==null?'—':Math.round(x).toLocaleString('ja-JP');
   const m=A.m25[i],dv=m?r.c/m-1:null,a=volAvg(A.v,i),vr=a&&r.v!=null?r.v/a:null;
-  $('read').innerHTML=`<span><strong>${esc(r.d)}</strong></span><span>始 ${f(r.o)}</span><span>高 ${f(r.h)}</span><span>安 ${f(r.l)}</span><span>終 <strong>${f(r.c)}</strong></span><span>25日線 ${f(m)}${dv==null?'':'（'+pct(dv)+'）'}</span><span>出来高 <strong>${r.v==null?'—':(r.v/1e6).toFixed(1)+'百万'}</strong>（20日平均の <strong style="color:${vr>=1.5?'var(--teal)':'inherit'}">${vr?vr.toFixed(2)+'倍':'—'}</strong>）</span><span>RSI ${A.R[i]==null?'—':A.R[i].toFixed(0)}</span>`;
+  $('read').innerHTML=`<span><strong>${esc(r.d)}</strong></span><span>始 ${f(r.o)}</span><span>高 ${f(r.h)}</span><span>安 ${f(r.l)}</span><span>終 <strong>${f(r.c)}</strong></span><span>25日線 ${f(m)}${dv==null?'':'（'+pct(dv)+'）'}</span><span>出来高 <strong>${r.v==null?'—':(r.v/1e6).toFixed(1)+'百万'}</strong>（20日平均の <strong style="color:${vr>=1.5?'var(--teal)':'inherit'}">${vr?vr.toFixed(2)+'倍':'—'}</strong>）</span>${amtSpan(i)}<span>RSI ${A.R[i]==null?'—':A.R[i].toFixed(0)}</span>`;
 }
 const vis=i=>i>=va&&i<=vb;
+let VM='v';try{VM=localStorage.getItem('kc-vm')==='a'?'a':'v'}catch(e){}
+function amtSpan(i){const am=A.amt[i],aa=volAvg(A.amt,i),ar=aa&&am!=null?am/aa:null;return `<span>売買代金 約<strong>${am==null?'—':Math.round(am/1e8).toLocaleString('ja-JP')+'億円'}</strong>（20日平均の <strong style="color:${ar>=1.5?'var(--teal)':'inherit'}">${ar?ar.toFixed(2)+'倍':'—'}</strong>）</span>`}
+function setVM(m){VM=m;try{localStorage.setItem('kc-vm',m)}catch(e){}document.querySelectorAll('.vtog button').forEach(b=>b.classList.toggle('on',b.dataset.vm===m));$('vnote').textContent=m==='a'?'売買代金＝終値×出来高の概算（億円）':'';if(A)drawAll()}
+document.querySelectorAll('.vtog button').forEach(b=>b.addEventListener('click',()=>setVM(b.dataset.vm)));
+document.querySelectorAll('.vtog button').forEach(b=>b.classList.toggle('on',b.dataset.vm===VM));$('vnote').textContent=VM==='a'?'売買代金＝終値×出来高の概算（億円）':'';
 const FUT=21;let fut=[],EVM={};
 const NA=()=>rows.length+fut.length;
 const dateAt=i=>i<rows.length?rows[i].d:(fut[i-rows.length]||'');
@@ -328,7 +336,7 @@ const curCode=()=>cur==='kx'?'285A':cur==='adv'?'6857':String(cur);
 function setEvents(j){EVM={};(j&&j.events||[]).forEach(e=>{(EVM[e.date]=EVM[e.date]||[]).push(e)});if(A)drawAll()}
 function eventsAt(i){return (EVM[dateAt(i)]||[]).filter(e=>EVT[e.type]&&evOn[e.type]&&(e.type!=='earn'||e.code===curCode()))}
 function evSpan(i){return eventsAt(i).map(e=>`<span style="color:${EVT[e.type].c};font-weight:500">● ${esc(e.title)}</span>`).join('')}
-function readoutX(i){if(i>=rows.length){$('read').innerHTML=`<span><strong>${esc(dateAt(i))}</strong>（これから）</span><span>終 —</span><span>25日線 —</span><span>出来高 —</span><span>RSI —</span>`+evSpan(i);return}readout(i);$('read').insertAdjacentHTML('beforeend',evSpan(i))}
+function readoutX(i){if(i>=rows.length){$('read').innerHTML=`<span><strong>${esc(dateAt(i))}</strong>（これから）</span><span>終 —</span><span>25日線 —</span><span>出来高 —</span><span>売買代金 —</span><span>RSI —</span>`+evSpan(i);return}readout(i);$('read').insertAdjacentHTML('beforeend',evSpan(i))}
 $('evt').innerHTML=Object.entries(EVT).map(([k,v])=>`<label><input type="checkbox" data-ev="${k}" ${evOn[k]?'checked':''}><i style="background:${v.c}">${v.a}</i>${v.n}</label>`).join('')+`<span class="note" style="display:flex;align-items:center;gap:6px"><i class="est" style="border-color:${EVT.earn.c};color:${EVT.earn.c}">決</i>点線の丸＝推定の日</span>`;
 document.querySelectorAll('#evt input').forEach(x=>x.addEventListener('change',()=>{evOn[x.dataset.ev]=x.checked;try{localStorage.setItem('kc-evt',JSON.stringify(evOn))}catch(e){}if(A)drawAll()}));
 function geom(svg){const W=svg.clientWidth,H=svg.clientHeight,pl=8,pr=W<520?40:52,n=vb-va+1,step=(W-pl-pr)/n;return{W,H,pl,pr,n,step,x:i=>pl+step*(i-va+.5)}}
@@ -366,13 +374,13 @@ function drawPrice(){
 function vline(g,top,bot,ink){return !vis(sel)?'':`<line x1="${g.x(sel)}" x2="${g.x(sel)}" y1="${top}" y2="${g.H-bot}" stroke="${ink}" stroke-opacity=".55" stroke-dasharray="3 3"/>`}
 function drawVol(){
   const s=$('vs'),g=geom(s),mute=css('--mute'),line=css('--line'),ink=css('--ink'),teal=css('--teal'),pink='#ff2e7e';
-  const avs=rows.map((_,i)=>volAvg(A.v,i));
-  const mx=Math.max(1,...rows.map((r,i)=>vis(i)?r.v||0:0),...avs.map((a,i)=>a&&vis(i)?a*1.5:0));if(!rows.some(r=>r.v)){s.innerHTML=`<text x="12" y="40" font-size="13" fill="${mute}">出来高データなし</text>`;return}
+  const S=VM==='a'?A.amt:A.v,avs=rows.map((_,i)=>volAvg(S,i));
+  const mx=Math.max(1,...rows.map((r,i)=>vis(i)?S[i]||0:0),...avs.map((a,i)=>a&&vis(i)?a*1.5:0));if(!rows.some(r=>r.v)){s.innerHTML=`<text x="12" y="40" font-size="13" fill="${mute}">出来高データなし</text>`;return}
   const top=6,bot=4,y=v=>top+(1-v/mx)*(g.H-top-bot),bw=Math.max(1.5,g.step*.7);let o='';
-  rows.forEach((r,i)=>{if(r.v==null||!vis(i))return;const hi=avs[i]&&r.v>=avs[i]*1.5;o+=`<rect x="${g.x(i)-bw/2}" y="${y(r.v)}" width="${bw}" height="${g.H-bot-y(r.v)}" rx="1" fill="${i===sel?ink:hi?teal:line}"/>`});
+  rows.forEach((r,i)=>{if(S[i]==null||!vis(i))return;const hi=avs[i]&&S[i]>=avs[i]*1.5;o+=`<rect x="${g.x(i)-bw/2}" y="${y(S[i])}" width="${bw}" height="${g.H-bot-y(S[i])}" rx="1" fill="${i===sel?ink:hi?teal:line}"/>`});
   const pth=(k,col,dash)=>{let d='';avs.forEach((a,i)=>{if(a==null||!vis(i))return;d+=(d?'L':'M')+g.x(i).toFixed(1)+' '+y(a*k).toFixed(1)});return d?`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.5" ${dash?'stroke-dasharray="4 3"':''}/>`:''};
   o+=pth(1,mute,false)+pth(1.5,pink,true)+vline(g,top,bot,ink);
-  o+=`<text x="${g.W-g.pr+6}" y="16" font-size="11" fill="${mute}">${(mx/1e6).toFixed(0)}百万</text>`;
+  o+=`<text x="${g.W-g.pr+6}" y="16" font-size="11" fill="${mute}">${VM==='a'?Math.round(mx/1e8).toLocaleString('ja-JP')+'億円':(mx/1e6).toFixed(0)+'百万'}</text>`;
   s.innerHTML=o;
 }
 function drawRsi(){
