@@ -14,7 +14,7 @@
 <style>
 /* VOICE: 新聞のグラフ面のように冷静、でも初心者に話しかける
    IDEA: 証券アプリのチャート画面＋書き込みのある練習帳
-   PICTURE: ローソク足と25日線、出来高、RSIの3段チャート
+   PICTURE: ローソク足と25日線、出来高、RSI・信用残の4段チャート
    COLOUR and TYPE: Ice and ink、25日線と点灯サインだけホットピンク / Space Grotesk + Noto Sans JP
    LAYOUT: 判定→チャート→サインカード→データ貼り付け、の縦一列 */
 :root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#ffffff,#0b3242);--mute:light-dark(#4d6a76,#8fb2bf);--line:light-dark(#b9dbe6,#1d4a5b);--pink:#ff2e7e;--teal:light-dark(#1a8aa8,#4cc3e0);--soft:light-dark(#ffe1ec,#4a1830)}
@@ -35,7 +35,7 @@ h2{font:700 22px/1.3 "Space Grotesk","Noto Sans JP",sans-serif;margin:0 0 12px}
 .read{min-height:46px}.fig>svg{cursor:crosshair}
 #presets button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .fig{position:relative;background:var(--card);border-radius:14px 14px 0 0}.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
-#pf{height:300px}#vf{height:96px;border-radius:0}#rf{height:96px;border-radius:0 0 14px 14px}
+#pf{height:300px}#vf{height:96px;border-radius:0}#rf{height:96px;border-radius:0}#mf{height:96px;border-radius:0 0 14px 14px}
 .lab{font-size:12px;color:var(--mute);margin:0;padding:6px 12px 0;background:var(--card)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:10px}
 .legend i{display:inline-block;width:16px;height:0;border-top:2px solid;vertical-align:middle;margin-right:5px}
@@ -102,6 +102,8 @@ code{background:var(--card);padding:1px 6px;border-radius:6px;font-size:13px;ove
 <div class="fig" id="vf"><svg id="vs" aria-label="出来高"></svg></div>
 <p class="lab">RSI（14日）</p>
 <div class="fig" id="rf"><svg id="rs" aria-label="RSI"></svg></div>
+<p class="lab">信用残（JPX・日次）　<span style="color:#e60033">―</span> 買い残　<span style="color:var(--mute)">┅</span> 売り残　<span id="mnote"></span></p>
+<div class="fig" id="mf"><svg id="ms" aria-label="信用残"></svg></div>
 <div class="fig" id="nf"><svg id="ns" aria-label="表示期間の調整バー"></svg></div>
 <div class="ranges" id="ranges"><button class="ghost" data-r="22">1か月</button><button class="ghost" data-r="66">3か月</button><button class="ghost" data-r="130">6か月</button><button class="ghost" data-r="0">全期間</button><span class="note" style="align-self:center">下のバーの左右の端をドラッグで拡大・縮小、真ん中をドラッグで移動</span></div>
 <div class="legend"><span><i style="border-color:var(--pink)"></i>25日線</span><span><i style="border-color:var(--teal)"></i>5日線</span><span><i style="border-color:var(--mute);border-top-style:dashed"></i>75日線</span><span>▲ 25日線を上抜けた日</span></div>
@@ -111,7 +113,7 @@ code{background:var(--card);padding:1px 6px;border-radius:6px;font-size:13px;ove
 <label><input type="checkbox" id="t25" checked> 25日線</label>
 <label><input type="checkbox" id="t75" checked> 75日線</label>
 </div>
-<p class="note">チャートを指で左右にドラッグすると、株価・出来高・RSIの3つに同じ日の縦線が出て、その日の数値が上に表示されます。</p>
+<p class="note">チャートを指で左右にドラッグすると、株価・出来高・RSI・信用残の4つに同じ日の縦線が出て、その日の数値が上に表示されます。</p>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
@@ -336,7 +338,7 @@ const curCode=()=>cur==='kx'?'285A':cur==='adv'?'6857':String(cur);
 function setEvents(j){EVM={};(j&&j.events||[]).forEach(e=>{(EVM[e.date]=EVM[e.date]||[]).push(e)});if(A)drawAll()}
 function eventsAt(i){return (EVM[dateAt(i)]||[]).filter(e=>EVT[e.type]&&evOn[e.type]&&(e.type!=='earn'||e.code===curCode()))}
 function evSpan(i){return eventsAt(i).map(e=>`<span style="color:${EVT[e.type].c};font-weight:500">● ${esc(e.title)}</span>`).join('')}
-function readoutX(i){if(i>=rows.length){$('read').innerHTML=`<span><strong>${esc(dateAt(i))}</strong>（これから）</span><span>終 —</span><span>25日線 —</span><span>出来高 —</span><span>売買代金 —</span><span>RSI —</span>`+evSpan(i);return}readout(i);$('read').insertAdjacentHTML('beforeend',evSpan(i))}
+function readoutX(i){if(i>=rows.length){$('read').innerHTML=`<span><strong>${esc(dateAt(i))}</strong>（これから）</span><span>終 —</span><span>25日線 —</span><span>出来高 —</span><span>売買代金 —</span><span>RSI —</span><span>信用残 —</span>`+evSpan(i);return}readout(i);$('read').insertAdjacentHTML('beforeend',mgSpan(i)+evSpan(i))}
 $('evt').innerHTML=Object.entries(EVT).map(([k,v])=>`<label><input type="checkbox" data-ev="${k}" ${evOn[k]?'checked':''}><i style="background:${v.c}">${v.a}</i>${v.n}</label>`).join('')+`<span class="note" style="display:flex;align-items:center;gap:6px"><i class="est" style="border-color:${EVT.earn.c};color:${EVT.earn.c}">決</i>点線の丸＝推定の日</span>`;
 document.querySelectorAll('#evt input').forEach(x=>x.addEventListener('change',()=>{evOn[x.dataset.ev]=x.checked;try{localStorage.setItem('kc-evt',JSON.stringify(evOn))}catch(e){}if(A)drawAll()}));
 function geom(svg){const W=svg.clientWidth,H=svg.clientHeight,pl=8,pr=W<520?40:52,n=vb-va+1,step=(W-pl-pr)/n;return{W,H,pl,pr,n,step,x:i=>pl+step*(i-va+.5)}}
@@ -392,6 +394,27 @@ function drawRsi(){
   if(vis(sel)&&A.R[sel]!=null)o+=`<circle cx="${g.x(sel)}" cy="${y(A.R[sel])}" r="3.5" fill="${pink}"/>`;
   s.innerHTML=o;
 }
+let MG={};
+function setMargin(code,j){const m={};(j&&j.rows||[]).forEach(r=>{m[String(r[0]).replace(/-/g,'/')]=r});MG[code]=m;if(A)drawAll()}
+const mgAt=i=>{const m=MG[curCode()];return m&&i<rows.length?m[String(rows[i].d).replace(/-/g,'/')]||null:null};
+const man=x=>x==null?'—':(Math.abs(x)>=1e8?(x/1e8).toFixed(2)+'億':Math.round(x/1e4).toLocaleString('ja-JP')+'万');
+const mchg=x=>x==null?'':`（前日比 ${x>0?'+':x<0?'−':'±'}${man(Math.abs(x))}）`;
+function mgSpan(i){const r=mgAt(i);if(!r)return '<span>信用残 —</span>';const ratio=r[1]>0?r[2]/r[1]:null;
+  return `<span>信用買い残 <strong style="color:#e60033">${man(r[2])}株</strong>${mchg(r[6])}</span><span>売り残 <strong>${man(r[1])}株</strong>${mchg(r[5])}</span><span>信用倍率 <strong>${ratio==null?'—':ratio.toFixed(2)+'倍'}</strong></span>`}
+function drawMargin(){
+  const s=$('ms'),g=geom(s),mute=css('--mute'),line=css('--line'),ink=css('--ink'),red='#e60033';
+  const pts=[];for(let i=va;i<=Math.min(vb,rows.length-1);i++){const r=mgAt(i);if(r)pts.push([i,r])}
+  const m=MG[curCode()],n=m?Object.keys(m).length:0,first=n?Object.keys(m).sort()[0]:'';
+  $('mnote').textContent=n?`${first.replace(/^\d{4}\//,'')}から${n}日分`:'';
+  if(!pts.length){s.innerHTML=`<text x="12" y="40" font-size="13" fill="${mute}">${n?'この期間の信用残データはありません（'+esc(first)+'から）':'信用残データなし'}</text>`+vline(g,8,8,ink);return}
+  const mx=Math.max(1,...pts.map(([,r])=>Math.max(r[1],r[2])))*1.08,top=8,bot=8,y=v=>top+(1-v/mx)*(g.H-top-bot);
+  const path=(k,col,dash)=>{let d='',prev=null;pts.forEach(([i,r])=>{d+=(prev!=null&&i-prev<=2?'L':'M')+g.x(i).toFixed(1)+' '+y(r[k]).toFixed(1);prev=i});return `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" ${dash?'stroke-dasharray="4 3"':''}/>`};
+  let o=`<line x1="${g.pl}" x2="${g.W-g.pr}" y1="${y(0)}" y2="${y(0)}" stroke="${line}"/>`+path(2,red,false)+path(1,mute,true);
+  if(pts.length<=40)pts.forEach(([i,r])=>{o+=`<circle cx="${g.x(i)}" cy="${y(r[2])}" r="2.2" fill="${red}"/><circle cx="${g.x(i)}" cy="${y(r[1])}" r="2" fill="${mute}"/>`});
+  o+=vline(g,top,bot,ink);const r=mgAt(sel);if(r&&vis(sel))o+=`<circle cx="${g.x(sel)}" cy="${y(r[2])}" r="4" fill="${red}" stroke="${css('--card')}" stroke-width="1.5"/>`;
+  o+=`<text x="${g.W-g.pr+6}" y="16" font-size="10" fill="${mute}">${Math.round(mx/1.08/1e4)}万</text>`;
+  s.innerHTML=o;
+}
 function drawNav(){
   const s=$('ns'),W=s.clientWidth,H=s.clientHeight,pl=8,pr=8,n=NA(),ink=css('--ink'),mute=css('--mute'),line=css('--line'),pink='#ff2e7e',card=css('--card');
   const X=i=>pl+(W-pl-pr)*(i+.5)/n,c=A.c,lo=Math.min(...c),hi=Math.max(...c),Y=v=>8+(hi-v)/(hi-lo||1)*(H-16);
@@ -405,7 +428,7 @@ function drawNav(){
   s.innerHTML=o;
 }
 function markRange(){document.querySelectorAll('#ranges button').forEach(b=>{const r=Number(b.dataset.r);b.classList.toggle('on',A&&(r?vb===NA()-1&&A.L-va+1===Math.min(r,rows.length):va===0&&vb===NA()-1))})}
-function drawAll(){if(!A)return;if(sel<va||sel>vb)sel=vb;drawPrice();drawVol();drawRsi();drawNav();readoutX(sel)}
+function drawAll(){if(!A)return;if(sel<va||sel>vb)sel=vb;drawPrice();drawVol();drawRsi();drawMargin();drawNav();readoutX(sel)}
 let rafPending=false;function redraw(){if(rafPending)return;rafPending=true;requestAnimationFrame(()=>{rafPending=false;drawAll();markRange()})}
 {const el=$('ns'),MIN=10;let mode=null,x0=0,a0=0,b0=0;
   const idx=e=>{const b=el.getBoundingClientRect(),W=b.width;return (e.clientX-b.left-8)/(W-16)*NA()};
@@ -424,8 +447,8 @@ let rafPending=false;function redraw(){if(rafPending)return;rafPending=true;requ
     va=Math.max(0,Math.min(vb-MIN+1,va-k));redraw()},{passive:false});
 }
 document.querySelectorAll('#ranges button').forEach(b=>b.addEventListener('click',()=>{if(!A)return;const r=Number(b.dataset.r);vb=NA()-1;va=r?Math.max(0,A.L-r+1):0;redraw()}));
-const ro=new ResizeObserver(()=>drawAll());['pf','vf','rf','nf'].forEach(id=>ro.observe($(id)));
-['ps','vs','rs'].forEach(id=>{const el=$(id);let down=false;
+const ro=new ResizeObserver(()=>drawAll());['pf','vf','rf','mf','nf'].forEach(id=>ro.observe($(id)));
+['ps','vs','rs','ms'].forEach(id=>{const el=$(id);let down=false;
   const pick=e=>{const g=geom(el),b=el.getBoundingClientRect();let i=va+Math.floor((e.clientX-b.left-g.pl)/g.step);i=Math.max(va,Math.min(vb,i));if(i!==sel){sel=i;drawAll()}};
   el.addEventListener('pointerdown',e=>{down=true;pick(e);try{el.setPointerCapture(e.pointerId)}catch(_){}});
   el.addEventListener('pointermove',e=>{if(down||e.pointerType==='mouse')pick(e)});
@@ -444,6 +467,7 @@ async function open(code){
     $('src').textContent=`データ：Yahoo!ファイナンス（yfinance経由）の日足、${rs.length}営業日分。取得 ${j.fetched||'—'}。分割は調整済み。リアルタイムではありません。`;
     $('stop').value=LS.get('kc-stop',{})[code]||'';$('memo').value=LS.get('kc-memo',{})[code]||'';
     render();
+    if(!MG[code])getJSON(`data/margin_${encodeURIComponent(code)}.json`).then(m=>setMargin(code,m)).catch(()=>{});
   }catch(e){$('nm').textContent='データを読み込めませんでした';$('src').textContent=String(e)}
 }
 async function market(){

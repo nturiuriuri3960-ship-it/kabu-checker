@@ -1,6 +1,6 @@
 """JPXの「銘柄別信用取引残高」（日次PDF、2026/9/18〜）から、登録銘柄の信用残を取り出して保存する。
 
-data/margin_<コード>.json = {code, updated, rows:[[申込日, 売残株数, 買残株数, 売残金額, 買残金額], ...]}
+data/margin_<コード>.json = {code, updated, rows:[[申込日, 売残株数, 買残株数, 売残金額, 買残金額, 売残前日比, 買残前日比], ...]}
 - 毎営業日16:00ごろに前営業日分が公開される
 - まだ取っていない日を新しい順に取りに行く（1回の実行は最大 TIME_BUDGET 秒まで）
 """
@@ -93,7 +93,7 @@ class Doc:
             return None
         sell_amt = val[0] if val and len(val) > 3 else None
         buy_amt = val[3] if val and len(val) > 3 else None
-        return [shs[0], shs[3], sell_amt, buy_amt]
+        return [shs[0], shs[3], sell_amt, buy_amt, shs[1], shs[4]]
 
 
 def biz_days(start: date, end: date):
@@ -146,6 +146,10 @@ def main():
     now = datetime.now(JST).strftime("%Y-%m-%d %H:%M")
     for c in codes:
         rows = sorted(store[c].values(), key=lambda r: r[0])
+        for k, r in enumerate(rows):  # 前日比がない古い行は、ひとつ前の行との差で補う
+            if len(r) < 7:
+                p = rows[k - 1] if k else None
+                r[5:] = [r[1] - p[1], r[2] - p[2]] if p else [None, None]
         (DATA / f"margin_{c}.json").write_text(
             json.dumps({"code": c, "updated": now, "source": URL.format(d="YYYYMMDD"), "rows": rows},
                        ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
