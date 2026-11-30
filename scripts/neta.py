@@ -193,6 +193,10 @@ def main():
         hours = (NOW - b["dt"]).total_seconds() / 3600
         srcs = {a["src"] for a in g["arts"]}
         total = g["s"] + min(6, 2 * (len(srcs) - 1)) + max(0, 4 - hours / 6) + (3 if g["code"] in held else 0)
+        if not g["code"]:  # 会社が特定できない記事（社説・相場全体の話など）は少し下げる
+            total *= 0.6
+        if re.search(r"社説|コラム|論説|寄稿", b["title"]):
+            total *= 0.5
         cands.append({"score": round(total, 1), "code": g["code"], "name": g["name"], "title": b["title"], "url": b["url"],
                       "src_name": b["src"], "time": b["dt"].strftime("%Y-%m-%d %H:%M"), "summary": b.get("desc", ""),
                       "why": sorted(g["why"]), "sources": len(srcs), "held": g["code"] in held,
