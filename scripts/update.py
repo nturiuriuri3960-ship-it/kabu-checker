@@ -182,11 +182,13 @@ def build_symbols(now):
         ua = {"User-Agent": "Mozilla/5.0 kabu-checker"}
         with urllib.request.urlopen(urllib.request.Request(JPX_PAGE, headers=ua), timeout=60) as r:
             html = r.read().decode("utf-8", "ignore")
-        m = re.search(r'href="([^"]+data_j\.xls)"', html)
-        if not m:
+        links = re.findall(r'href=["\']([^"\']+\.xlsx?)["\']', html, re.I)
+        print("xlsのリンク:", links[:5], "ページ長", len(html))
+        pick = [u for u in links if "data_j" in u] or links
+        if not pick:
             print("銘柄一覧のリンクが見つからない")
             return
-        url = urllib.parse.urljoin(JPX_PAGE, m.group(1))
+        url = urllib.parse.urljoin(JPX_PAGE, pick[0])
         with urllib.request.urlopen(urllib.request.Request(url, headers=ua), timeout=60) as r:
             raw = r.read()
         df = pd.read_excel(io.BytesIO(raw), dtype=str)
