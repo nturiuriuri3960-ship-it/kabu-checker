@@ -107,12 +107,16 @@ def norm(s):
 _gn_cache = {}
 
 
-def gnews(query, days=2, limit=10):
-    key = (query, days)
-    if key in _gn_cache:
-        return _gn_cache[key]
+_google_fail = [0]
+
+
+def google_news(query, days):
+    """Google ニュース。GitHub Actions からは 503 で断られることがあるので、2回続けて失敗したらその回は使わない"""
+    if _google_fail[0] >= 2:
+        return []
     q = urllib.parse.quote(f"{query} when:{days}d")
-    raw = get(f"https://news.google.com/rss/search?q={q}&hl=ja&gl=JP&ceid=JP:ja")
+    raw = get(f"https://news.google.com/rss/search?q={q}&hl=ja&gl=JP&ceid=JP:ja", timeout=15, tries=1)
+    _google_fail[0] = 0 if raw else _google_fail[0] + 1
     out = []
     if raw:
         try:
@@ -133,10 +137,66 @@ def gnews(query, days=2, limit=10):
                             "time": dt.strftime("%Y-%m-%d %H:%M")})
         except ET.ParseError as e:
             print("RSSの読み取り失敗:", query, e)
-    out.sort(key=lambda x: x["time"], reverse=True)
-    _gn_cache[key] = out[:limit]
     time.sleep(1.0)
-    return _gn_cache[key]
+    return out
+
+
+def bing_news(query, days):
+    """Bing ニュースのRSS。元記事のURLと短い要約（description）が取れる。時刻はずれることがあるので日付だけ使う"""
+    q = urllib.parse.quote(query)
+    raw = get(f"https://www.bing.com/news/search?q={q}&format=rss&setlang=ja&cc=JP&mkt=ja-JP")
+    out = []
+    if raw:
+        try:
+            root = ET.fromstring(raw)
+            for it in root.iter("item"):
+                title = (it.findtext("title") or "").strip()
+                link = it.findtext("link") or ""
+                m = re.search(r"[?&]url=([^&]+)", link)
+                if m:
+                    link = urllib.parse.unquote(m.group(1))
+                src = ""
+                for c in it:
+                    if c.tag.endswith("}Source"):
+                        src = (c.text or "").strip()
+                try:
+                    dt = parsedate_to_datetime(it.findtext("pubDate")).astimezone(JST)
+                except Exception:  # noqa: BLE001
+                    continue
+                if dt < SINCE - timedelta(hours=12) or "note.com" in link:
+                    continue
+                desc = re.sub(r"\s+", " ", it.findtext("description") or "").strip()
+                out.append({"title": title, "url": link, "src_name": src or "Bingニュース",
+                            "time": dt.strftime("%Y-%m-%d"), "desc": desc[:110] + ("…" if len(desc) > 110 else "")})
+        except ET.ParseError as e:
+            print("Bing RSSの読み取り失敗:", query, e)
+    time.sleep(1.0)
+    return out
+
+
+def gnews(query, days=2, limit=10):
+    """Google ニュースと Bing ニュースを合わせる（GitHub Actions からは片方が空になることがあるため）"""
+    key = (query, days)
+    if key in _gn_cache:
+        return _gn_cache[key]
+    g, b = google_news(query, days), bing_news(query, days)
+    print(f"検索「{query}」 Google {len(g)}件・Bing {len(b)}件")
+    merged = {}
+    for n in g:
+        n["desc"] = ""
+        merged[norm(n["title"])] = n
+    for n in b:
+        k = norm(n["title"].rstrip(" .…"))[:16]
+        hit = next((v for kk, v in merged.items() if kk[:16] == k), None)
+        if hit:
+            hit["desc"] = hit["desc"] or n["desc"]
+            if "news.google.com" in hit["url"]:
+                hit["url"] = n["url"]
+        else:
+            merged[norm(n["title"])] = n
+    out = sorted(merged.values(), key=lambda x: x["time"], reverse=True)[:limit]
+    _gn_cache[key] = out
+    return out
 
 
 # ---------- TDnet ----------
@@ -272,7 +332,7 @@ def main():
         for n in news[:PER_STOCK]:
             c = bool(CONS_WORDS.search(n["title"]))
             add(cat="stock", prio=4, code=code, kind="news", title=n["title"],
-                summary=f"{name}に関する報道（{n['src_name']}）",
+                summary=(n.get("desc") or f"{name}に関する報道"),
                 points="", consensus=("見出しに市場予想との比較あり" if c else None),
                 src_name=n["src_name"], url=n["url"], time=n["time"])
 
@@ -289,7 +349,7 @@ def main():
         for n in gnews(q, days=1, limit=8):
             if any(w in n["title"] for w in MACRO_WORDS[k]) and not NOISE.search(n["title"]):
                 add(cat="macro", prio=3.5, kind="news", codes=[], title=n["title"],
-                    summary=f"{ {'boj': '日銀', 'fomc': '米金融政策', 'fx': '為替'}[k] }の報道（{n['src_name']}）",
+                    summary=(n.get("desc") or f"{ {'boj': '日銀', 'fomc': '米金融政策', 'fx': '為替'}[k] }の報道"),
                     points="保有全体（特に半導体・輸出株）への影響", src_name=n["src_name"], url=n["url"], time=n["time"])
                 break
 
@@ -300,7 +360,7 @@ def main():
         for n in gnews(q, days=2, limit=8):
             if any(w in n["title"] for w in SEMI_WORDS) and not NOISE.search(n["title"]):
                 add(cat="semi", prio=2.5, kind="news", codes=kx, title=n["title"],
-                    summary=f"半導体・メモリー市況の報道（{n['src_name']}）",
+                    summary=(n.get("desc") or "半導体・メモリー市況の報道"),
                     points="NAND・DRAMの価格や同業の決算・株価は、キオクシアの業績・株価に直結しやすい",
                     src_name=n["src_name"], url=n["url"], time=n["time"])
                 semi += 1
