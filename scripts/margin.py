@@ -107,7 +107,7 @@ def biz_days(start: date, end: date):
 def main():
     t0 = time.time()
     tickers = json.loads((ROOT / "tickers.json").read_text(encoding="utf-8"))
-    codes = [str(t["code"]).strip().upper() for t in tickers]
+    codes = [c for c in (str(t["code"]).strip().upper() for t in tickers) if re.match(r"^\d[0-9A-Z]{2}[0-9A-Z]$", c)]
     store, missing_path = {}, DATA / "margin_missing.json"
     missing = set(json.loads(missing_path.read_text())) if missing_path.exists() else set()
     for c in codes:
