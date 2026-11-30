@@ -127,10 +127,19 @@ def company_index():
     return sorted(idx.items(), key=lambda x: -len(x[0]))
 
 
+EDGE = "ァ-ヶーｦ-ﾟA-Za-zＡ-Ｚａ-ｚ0-9０-９"
+
+
 def find_company(title, idx):
+    """見出しの中の会社名。カタカナや英字の途中に入っている名前（「ハイレックス」の中の「レック」など）は使わない"""
     for name, code in idx:
-        if name in title:
-            return code, name
+        i = title.find(name)
+        while i >= 0:
+            before = title[i - 1] if i > 0 else ""
+            after = title[i + len(name)] if i + len(name) < len(title) else ""
+            if not (before and re.match(f"[{EDGE}]", before)) and not (after and re.match(f"[{EDGE}]", after) and re.match(f"[{EDGE}]", name[-1])):
+                return code, name
+            i = title.find(name, i + 1)
     return None, None
 
 
