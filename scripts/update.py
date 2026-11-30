@@ -6,6 +6,7 @@ import io
 import json
 import re
 import time
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -145,7 +146,7 @@ def build_events(tickers, now):
     save("events", {"updated": now, "sources": sources, "events": events})
 
 
-JPX_LIST = "https://www.jpx.co.jp/markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xls"
+JPX_PAGE = "https://www.jpx.co.jp/markets/statistics-equities/misc/01.html"
 
 
 def merge_requests():
@@ -178,8 +179,15 @@ def build_symbols(now):
     if prev and prev.get("fetched", "") > (datetime.now(JST) - timedelta(days=7)).strftime("%Y-%m-%d"):
         return
     try:
-        req = urllib.request.Request(JPX_LIST, headers={"User-Agent": "Mozilla/5.0 kabu-checker"})
-        with urllib.request.urlopen(req, timeout=60) as r:
+        ua = {"User-Agent": "Mozilla/5.0 kabu-checker"}
+        with urllib.request.urlopen(urllib.request.Request(JPX_PAGE, headers=ua), timeout=60) as r:
+            html = r.read().decode("utf-8", "ignore")
+        m = re.search(r'href="([^"]+data_j\.xls)"', html)
+        if not m:
+            print("銘柄一覧のリンクが見つからない")
+            return
+        url = urllib.parse.urljoin(JPX_PAGE, m.group(1))
+        with urllib.request.urlopen(urllib.request.Request(url, headers=ua), timeout=60) as r:
             raw = r.read()
         df = pd.read_excel(io.BytesIO(raw), dtype=str)
         rows = []
@@ -191,7 +199,7 @@ def build_symbols(now):
             sec = str(r.iloc[5]).strip() if len(r) > 5 else ""
             rows.append([code, name, mkt, "" if sec in ("-", "nan") else sec])
         if len(rows) > 1000:
-            save("symbols", {"fetched": now, "source": JPX_LIST, "rows": rows})
+            save("symbols", {"fetched": now, "source": url, "rows": rows})
             print(f"銘柄一覧 {len(rows)}件")
     except Exception as e:  # noqa: BLE001
         print(f"銘柄一覧の取得に失敗: {e}")
