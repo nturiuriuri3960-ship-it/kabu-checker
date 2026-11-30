@@ -27,6 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: 最新に合わせる（前の実行のコミットを取り込む）
+        run: git pull --ff-only origin main || true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -45,6 +47,6 @@ jobs:
             echo "変更なし"
           else
             git commit -m "株価データ更新 $(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')"
-            git pull --rebase origin main
+            git pull --rebase -X theirs origin main
             git push
           fi
