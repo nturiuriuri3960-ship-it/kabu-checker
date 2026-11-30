@@ -16,7 +16,7 @@
    IDEA: 証券アプリのチャート画面＋書き込みのある練習帳
    PICTURE: ローソク足と25日線、出来高、RSI・信用残の4段チャート
    COLOUR and TYPE: Ice and ink、25日線と点灯サインだけホットピンク / Space Grotesk + Noto Sans JP
-   LAYOUT: 判定→チャート→サインカード→データ貼り付け、の縦一列 */
+   LAYOUT: リキッドグラス調。上に銘柄バー（保有株／お気に入り／検索）、判定→チャート→サインカード→データ貼り付け、の縦一列 */
 :root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#ffffff,#0b3242);--mute:light-dark(#4d6a76,#8fb2bf);--line:light-dark(#b9dbe6,#1d4a5b);--pink:#ff2e7e;--teal:light-dark(#1a8aa8,#4cc3e0);--soft:light-dark(#ffe1ec,#4a1830)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -85,6 +85,51 @@ code{background:var(--card);padding:1px 6px;border-radius:6px;font-size:13px;ove
 .vtog{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;vertical-align:middle}
 .vtog button{min-height:28px;padding:0 10px;font-size:12px;border:0;border-radius:0;background:transparent;color:var(--mute)}
 .vtog button.on{background:var(--ink);color:var(--bg)}
+/* ===== リキッドグラス調（2026-11-30） ===== */
+:root{--glass:light-dark(rgba(255,255,255,.42),rgba(16,58,76,.42));--glass2:light-dark(rgba(255,255,255,.7),rgba(11,50,66,.7));--rim:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.13));--shade:light-dark(0 10px 34px rgba(6,34,46,.10),0 10px 34px rgba(0,0,0,.38));--up:light-dark(#0f7f9c,#5fd3ee);--dn:#e8226b}
+body{background:radial-gradient(70vw 55vw at 0% -10%,light-dark(#ffd6e6,#4a1830) 0,transparent 62%),radial-gradient(65vw 60vw at 105% 5%,light-dark(#bde8f6,#0e5470) 0,transparent 60%),radial-gradient(80vw 55vw at 45% 105%,light-dark(#e3dcfb,#1a2b58) 0,transparent 62%),var(--bg);background-attachment:fixed;min-height:100vh}
+.verdict,.pill,.card,.toggles label,.evt label,.order li,.fig,.lab,textarea,input[type=text],.form input,.form select{background:var(--glass2);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
+.verdict,.pill,.toggles label,.evt label,.order li{border:1px solid var(--rim);box-shadow:var(--shade),inset 0 1px 0 var(--rim)}
+.verdict{border-radius:22px}.card{border-radius:20px;border-color:var(--rim);box-shadow:var(--shade),inset 0 1px 0 var(--rim)}
+.card.on{border-color:var(--pink)}.card.watch{border-color:var(--line);border-style:dashed}
+.pill.on{background:var(--pink);color:#fff;border-color:rgba(255,255,255,.5)}
+#pf{border-radius:22px 22px 0 0}#mf{border-radius:0 0 22px 22px}#nf{border-radius:16px;background:var(--glass2);border:1px solid var(--rim)}
+.fig,.lab{box-shadow:inset 1px 0 0 var(--rim),inset -1px 0 0 var(--rim)}#pf{box-shadow:inset 0 1px 0 var(--rim),inset 1px 0 0 var(--rim),inset -1px 0 0 var(--rim)}
+button.ghost{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid var(--rim);border-radius:14px;box-shadow:inset 0 1px 0 var(--rim)}
+#presets{display:none!important}
+/* 銘柄バー */
+.dock{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:30;margin:14px 0 0;padding:8px;border-radius:26px;background:var(--glass);-webkit-backdrop-filter:blur(30px) saturate(200%);backdrop-filter:blur(30px) saturate(200%);border:1px solid var(--rim);box-shadow:var(--shade),inset 0 1px 0 var(--rim)}
+.seg{display:flex;gap:2px;padding:3px;border-radius:16px;background:light-dark(rgba(6,34,46,.07),rgba(255,255,255,.07))}
+.seg button{flex:1;min-height:38px;padding:0 6px;border-radius:13px;background:transparent;color:var(--mute);font-size:14px;font-weight:500}
+.seg button.on{background:var(--glass2);color:var(--ink);box-shadow:0 2px 10px rgba(6,34,46,.14),inset 0 1px 0 var(--rim)}
+.seg small{font-size:12px;opacity:.75;margin-left:4px}
+.rail{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:8px 2px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.rail::-webkit-scrollbar{display:none}
+@media(min-width:760px){.rail{flex-wrap:wrap;overflow:visible}}
+.hc{flex:0 0 auto;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:112px;min-height:62px;padding:7px 12px;border-radius:17px;background:var(--glass2);color:var(--ink);border:1.5px solid var(--rim);text-align:left;line-height:1.25;box-shadow:inset 0 1px 0 var(--rim);font-weight:400;position:relative}
+.hc b{font-size:14px;font-weight:700;white-space:nowrap}
+.hc .p{font:500 13px "Space Grotesk","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hc .g{font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hc.on{border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,46,126,.18),inset 0 1px 0 var(--rim)}
+.hc.na{opacity:.6}
+.hc .x{position:absolute;top:2px;right:4px;font-size:13px;color:var(--mute);padding:2px 4px;line-height:1}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.dock.mini .hc{min-height:40px;padding:5px 11px}.dock.mini .hc .g,.dock.mini .sum{display:none}
+.sum{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--mute);padding:7px 6px 0;font-variant-numeric:tabular-nums}
+.sum b{color:var(--ink);font-weight:500}
+.sbox{padding:8px 2px 2px}
+.sbox input{width:100%;min-height:44px;border-radius:14px;border:1px solid var(--rim);padding:0 14px;font:16px inherit;color:var(--ink);background:var(--glass2)}
+.res{max-height:min(52vh,420px);overflow:auto;margin-top:6px;display:grid;gap:4px}
+.res .r{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:14px;background:var(--glass2);border:1px solid var(--rim)}
+.res .r>button.o{flex:1;display:flex;flex-direction:column;align-items:flex-start;background:transparent;color:var(--ink);min-height:40px;padding:0;text-align:left;font-weight:400;line-height:1.3}
+.res .r small{color:var(--mute);font-size:12px}
+.star{min-height:36px;min-width:44px;padding:0 10px;border-radius:12px;background:var(--glass);color:var(--mute);border:1px solid var(--rim);font-size:18px;line-height:1}
+.star.on{color:#f2a900}
+.pkmsg{font-size:13px;color:var(--mute);padding:6px 6px 0}.pkmsg:empty{display:none}
+.pkmsg a{color:var(--teal)}
+.hinfo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.hinfo .tag{padding:4px 12px;border-radius:99px;background:var(--glass2);border:1px solid var(--rim)}
+.hinfo .star{font-size:14px;min-height:32px}
 </style>
 </head>
 <body>
@@ -363,6 +408,7 @@ function drawPrice(){
   if(show.m5)o+=path(A.m5,teal,1.5);
   if(show.m25)o+=path(A.m25,pink,2.5);
   const stop=stopLine();if(stop&&stop>lo&&stop<hi)o+=`<line x1="${g.pl}" x2="${g.W-g.pr}" y1="${y(stop)}" y2="${y(stop)}" stroke="${pink}" stroke-width="1.5"/><text x="${g.pl+4}" y="${y(stop)+14}" font-size="11" fill="${pink}">撤退 ${Math.round(stop).toLocaleString('ja-JP')}</text>`;
+  {const h=PK.held(curCode());if(h&&!tradesNow().length&&h.avg>lo&&h.avg<hi){const tl=css('--teal');o+=`<line x1="${g.pl}" x2="${g.W-g.pr}" y1="${y(h.avg)}" y2="${y(h.avg)}" stroke="${tl}" stroke-dasharray="6 4" stroke-width="1.5"/><text x="${g.pl+4}" y="${y(h.avg)-5}" font-size="11" fill="${tl}">平均取得 ${(Math.round(h.avg*100)/100).toLocaleString('ja-JP')}（保有 ${h.q}株）</text>`}}
   const T=tradesNow(),TB=T.filter(t=>t.side==='買');if(T.length){const tl=css('--teal');const q=TB.reduce((a,t)=>a+t.q,0),avg=q?TB.reduce((a,t)=>a+t.amt,0)/q:0;if(avg>lo&&avg<hi)o+=`<line x1="${g.pl}" x2="${g.W-g.pr}" y1="${y(avg)}" y2="${y(avg)}" stroke="${tl}" stroke-dasharray="6 4" stroke-width="1.5"/><text x="${g.pl+4}" y="${y(avg)-5}" font-size="11" fill="${tl}">平均取得 ${Math.round(avg).toLocaleString('ja-JP')}</text>`;
     T.filter(t=>vis(t.i)).forEach(t=>{const x=g.x(t.i),yy=y(t.px);o+=`<circle cx="${x}" cy="${yy}" r="9" fill="${t.side==='売'?ink:'#e60033'}" stroke="${card}" stroke-width="2"/><text x="${x}" y="${yy+4}" font-size="11" font-weight="700" fill="${t.side==='売'?card:'#fff'}" text-anchor="middle">${esc(t.side)}</text>`})}
   if(vis(A.L)&&vb>A.L){const xs=(g.x(A.L)+g.x(A.L+1))/2;o+=`<line x1="${xs}" x2="${xs}" y1="${top}" y2="${g.H-bot}" stroke="${mute}" stroke-dasharray="2 4"/><text x="${xs+4}" y="${g.H-bot-4}" font-size="11" fill="${mute}">これから</text>`}
@@ -415,6 +461,95 @@ function drawMargin(){
   o+=`<text x="${g.W-g.pr+6}" y="16" font-size="10" fill="${mute}">${Math.round(mx/1.08/1e4)}万</text>`;
   s.innerHTML=o;
 }
+/* ===== 銘柄バー：保有株・お気に入り・検索（2026-11-30） ===== */
+const PK=(()=>{
+  const isJP=c=>/^\d[0-9A-Z]{2}[0-9A-Z]$/.test(c);
+  const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+  const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  const yenS=x=>(x<0?'−':'')+Math.abs(Math.round(x)).toLocaleString('ja-JP');
+  const sg=x=>x>0?'+':x<0?'−':'±';
+  const pctS=x=>x==null?'—':sg(x)+Math.abs(x*100).toFixed(2)+'%';
+  const cls=x=>x>0?'up':x<0?'dn':'';
+  const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60)).replace(/[\s・()（）]/g,'');
+  // 保有株の読み込み（iPhoneは #hold=... のリンクで受け取る）
+  try{const m=location.hash.match(/^#hold=([A-Za-z0-9_\-]+)/);if(m){const b=m[1].replace(/-/g,'+').replace(/_/g,'/');const j=JSON.parse(decodeURIComponent(escape(atob(b))));if(j&&Array.isArray(j.items)){lsSet('kc-hold',j);history.replaceState(null,'',location.pathname+location.search)}}}catch(e){}
+  let HOLD=ls('kc-hold',null);
+  if(typeof HOLD_EMB!=='undefined'&&(!HOLD||String(HOLD.asOf||'')<String(HOLD_EMB.asOf)))HOLD=HOLD_EMB;
+  let FAV=ls('kc-fav',[]),tab=ls('kc-tab',null)||(HOLD&&HOLD.items.length?'hold':'fav'),FX=HOLD&&HOLD.fx||null,SYM=null,q='';
+  const held=c=>HOLD&&HOLD.items.find(h=>h.code===c);
+  const isFav=c=>FAV.some(f=>f.code===c);
+  function toggleFav(c,name){if(isFav(c))FAV=FAV.filter(f=>f.code!==c);else FAV.push({code:c,name:name||c});lsSet('kc-fav',FAV);draw();info()}
+  function value(h){const z=PKA.quote(h.code),px=z?z.c:h.px,usd=(h.cur||(z&&z.cur))==='USD',fx=usd?(FX||0):1;
+    return{px,z,usd,cost:h.avg*h.q*fx,val:px*h.q*fx,pl:(px-h.avg)*h.q*fx,plC:(px-h.avg)*h.q,r:px/h.avg-1,ok:!usd||!!FX}}
+  const money=(v,usd)=>usd?(v<0?'−':'')+'$'+(Math.round(Math.abs(v)*100)/100).toLocaleString('en-US'):yenS(v)+'円';
+  function chip(c,name,extra){const z=PKA.quote(c),on=PKA.cur()===c;
+    return `<button class="hc${on?' on':''}${PKA.have(c)?'':' na'}" data-c="${esc(c)}" data-n="${esc(name)}"><b>${esc(name)}</b>${extra||`<span class="p">${z?money(z.c,z.cur==='USD'):'データなし'}</span><span class="g ${z?cls(z.chg):''}">${z?'前日比 '+pctS(z.chg):''}</span>`}</button>`}
+  function draw(){
+    const el=$('pkdock');if(!el)return;
+    const nh=HOLD?HOLD.items.length:0;
+    el.querySelector('.seg').innerHTML=`<button data-t="hold" class="${tab==='hold'?'on':''}">保有株<small>${nh}</small></button><button data-t="fav" class="${tab==='fav'?'on':''}">お気に入り<small>${FAV.length}</small></button><button data-t="find" class="${tab==='find'?'on':''}">検索</button>`;
+    const rail=$('pkrail'),sum=$('pksum'),sb=$('pksbox');
+    rail.hidden=tab==='find';sb.hidden=tab!=='find';sum.innerHTML='';
+    if(tab==='hold'){
+      if(!nh){rail.innerHTML='';sum.innerHTML=PKA.isMac?'保有株が入っていません。':'保有株が入っていません。Macアプリ版の「iPhone用リンクをコピー」で作ったリンクを、このiPhoneで開くと読み込めます。';return}
+      let tv=0,tc=0,miss=0;const dd=new Set();
+      rail.innerHTML=HOLD.items.map(h=>{const v=value(h);if(v.ok){tv+=v.val;tc+=v.cost}else miss++;if(v.z)dd.add(v.z.d.slice(5));
+        return chip(h.code,h.name,`<span class="p">${money(v.px,v.usd)}　<span class="${cls(v.r)}">${pctS(v.r)}</span></span><span class="g ${cls(v.pl)}">${v.usd?money(v.plC,true)+(FX?'（'+yenS(v.pl)+'円）':''):yenS(v.pl)+'円'}・${h.q}株</span>`)}).join('');
+      const pl=tv-tc;
+      sum.innerHTML=`<span>評価額 <b>${yenS(tv)}円</b></span><span>評価損益 <b class="${cls(pl)}">${yenS(pl)}円（${pctS(tc?pl/tc:null)}）</b></span><span>${[...dd].sort().slice(-1)[0]||''}終値で計算${FX?`・1ドル=${FX.toFixed(2)}円`:''}${miss?'・米国株は為替なしのため除外':''}</span><span>保有データ ${esc(HOLD.asOf)}時点</span>`+(PKA.isMac?`<button class="ghost" id="pklink" style="min-height:28px;padding:0 10px;font-size:12px">iPhone用リンクをコピー</button>`:'');
+      const lk=$('pklink');if(lk)lk.addEventListener('click',copyLink);
+    }else if(tab==='fav'){
+      rail.innerHTML=FAV.length?FAV.map(f=>chip(f.code,f.name).replace('</button>',`<span class="x" data-x="${esc(f.code)}" aria-label="お気に入りから外す">×</span></button>`)).join(''):'';
+      if(!FAV.length)sum.innerHTML='まだありません。「検索」で銘柄を探して ☆ を押すと、ここに並びます。';
+    }else{const inp=$('pkq');if(document.activeElement!==inp)inp.value=q;results()}
+    rail.querySelectorAll('.hc').forEach(b=>b.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x){e.stopPropagation();toggleFav(x.dataset.x);return}go(b.dataset.c,b.dataset.n)}));
+    const on=rail.querySelector('.hc.on');if(on&&rail.scrollWidth>rail.clientWidth)rail.scrollTo({left:Math.max(0,on.offsetLeft-12),behavior:'smooth'});
+  }
+  function msg(h){$('pkmsg').innerHTML=h||''}
+  async function go(c,name){msg('');
+    const b=document.querySelector(`#presets [data-p="${CSS.escape(c)}"]`)||(PKA.alias&&PKA.alias[c]&&document.querySelector(`#presets [data-p="${PKA.alias[c]}"]`));
+    if(b){b.click();return}
+    const r=PKA.openOther?await PKA.openOther(c,name):false;if(r===true)return;
+    msg(typeof r==='string'?r:reqMsg(c,name));
+  }
+  function reqUrl(c,name){return `https://github.com/nturiuriuri3960-ship-it/kabu-checker/new/main?filename=${encodeURIComponent('requests/'+c+'.json')}&value=${encodeURIComponent(JSON.stringify({code:c,name:name||c}))}`}
+  function reqMsg(c,name){return `${esc(name||c)}（${esc(c)}）のデータはまだありません。<a href="${reqUrl(c,name)}" target="_blank" rel="noopener">GitHubで毎日の自動取得に追加する</a>（開いたページで「Commit changes」を押すだけ。1〜2分で使えるようになります）`}
+  async function loadSym(){if(SYM)return SYM;let rows=[];try{const j=await PKA.symbols();rows=j.rows||[]}catch(e){}
+    const extra=[...(HOLD?HOLD.items:[]),...FAV,...PKA.listed()].map(t=>[t.code,t.name,isJP(t.code)?'':'米国株','']);
+    const seen=new Set();SYM=[...extra,...rows].filter(r=>!seen.has(r[0])&&seen.add(r[0])).map(r=>({c:r[0],n:r[1],m:r[2],s:r[3],k:norm(r[1]),kc:norm(r[0])}));return SYM}
+  async function results(){const box=$('pkres');const k=norm(q);
+    if(!k){box.innerHTML=`<p class="note" style="margin:4px 6px">銘柄名かコードを入れてください（例：トヨタ、7203、ソフトバンク）。米国株はティッカー（NVDA など）で。</p>`;return}
+    const S=await loadSym();if(norm(q)!==k)return;
+    const hit=[];for(const r of S){let sc=r.kc===k?0:r.kc.startsWith(k)?1:r.k.startsWith(k)?2:r.k.includes(k)?3:-1;if(sc>=0)hit.push([sc,r]);}
+    hit.sort((a,b)=>a[0]-b[0]||a[1].c.localeCompare(b[1].c));let L=hit.slice(0,40).map(x=>x[1]);
+    const t=q.trim().toUpperCase();if(/^[A-Z][A-Z.\-]{0,5}$/.test(t)&&!L.some(r=>r.c===t))L.push({c:t,n:t,m:'米国株（ティッカー）',s:''});
+    if(!S.length&&!L.length){box.innerHTML='<p class="note" style="margin:4px 6px">銘柄一覧を読み込めませんでした。少し待ってからもう一度。</p>';return}
+    box.innerHTML=L.length?L.map(r=>`<div class="r"><button class="o" data-c="${esc(r.c)}" data-n="${esc(r.n)}"><span><b>${esc(r.n)}</b>　${esc(r.c)}</span><small>${esc([r.m,r.s,PKA.have(r.c)?'データあり':'',held(r.c)?'保有中':''].filter(Boolean).join('・'))}</small></button><button class="star${isFav(r.c)?' on':''}" data-f="${esc(r.c)}" data-n="${esc(r.n)}" aria-label="お気に入り">${isFav(r.c)?'★':'☆'}</button></div>`).join(''):'<p class="note" style="margin:4px 6px">見つかりませんでした。</p>';
+    box.querySelectorAll('.o').forEach(b=>b.addEventListener('click',()=>go(b.dataset.c,b.dataset.n)));
+    box.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{toggleFav(b.dataset.f,b.dataset.n);results()}));
+  }
+  function info(){const el=$('hinfo');if(!el)return;const c=PKA.cur();if(!c){el.innerHTML='';return}
+    const h=held(c),nm=(h&&h.name)||(FAV.find(f=>f.code===c)||{}).name||($('nm').textContent||'').replace(/（.*$/,'');
+    let o=`<button class="star${isFav(c)?' on':''}" id="hfav" aria-label="お気に入り">${isFav(c)?'★ お気に入り':'☆ お気に入りに入れる'}</button>`;
+    if(h){const v=value(h);o+=`<span class="tag">保有 <b>${h.q}株</b>（${esc(h.acct||'')}）・平均取得 <b>${money(h.avg,v.usd)}</b>・評価損益 <b class="${cls(v.r)}">${v.usd?money(v.plC,true):yenS(v.pl)+'円'}（${pctS(v.r)}）</b></span>`}
+    el.innerHTML=o;$('hfav').addEventListener('click',()=>toggleFav(c,nm));
+  }
+  function copyLink(){const j=JSON.stringify(HOLD);const b=btoa(unescape(encodeURIComponent(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    const url='https://nturiuriuri3960-ship-it.github.io/kabu-checker/#hold='+b;
+    (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>msg('コピーしました。iPhoneのメモなどに貼って、iPhoneで開くと保有株が読み込まれます（リンクに保有株の中身が入っているので、人には送らないでください）。'),()=>msg('コピーできませんでした。リンク：<br><code>'+esc(url)+'</code>'))}
+  function mount(){
+    const anchor=$('presets');if(!anchor||$('pkdock'))return;
+    anchor.insertAdjacentHTML('afterend',`<nav class="dock" id="pkdock" aria-label="銘柄の切り替え"><div class="seg" role="tablist"></div><div class="rail" id="pkrail"></div><div class="sbox" id="pksbox" hidden><input id="pkq" type="search" placeholder="銘柄名・コード・ティッカーで検索" autocomplete="off" enterkeyhint="search"><div class="res" id="pkres"></div></div><div class="sum" id="pksum"></div><div class="pkmsg" id="pkmsg"></div></nav>`);
+    $('nm').parentElement.insertAdjacentHTML('afterend','<div class="hinfo" id="hinfo"></div>');
+    $('pkdock').querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;lsSet('kc-tab',tab);msg('');draw();if(tab==='find')setTimeout(()=>$('pkq').focus(),30)});
+    let tm=0;$('pkq').addEventListener('input',e=>{q=e.target.value;clearTimeout(tm);tm=setTimeout(results,120)});
+    new MutationObserver(()=>{draw();info()}).observe($('nm'),{childList:true,characterData:true,subtree:true});
+    const sen=document.createElement('div');$('pkdock').before(sen);new IntersectionObserver(([e])=>$('pkdock').classList.toggle('mini',!e.isIntersecting&&e.boundingClientRect.top<0)).observe(sen);
+    draw();info();
+  }
+  async function refresh(){try{const j=await PKA.fx();if(j&&j.USDJPY)FX=j.USDJPY}catch(e){}draw();info()}
+  return{mount,draw,info,refresh,held,go};
+})();
 function drawNav(){
   const s=$('ns'),W=s.clientWidth,H=s.clientHeight,pl=8,pr=8,n=NA(),ink=css('--ink'),mute=css('--mute'),line=css('--line'),pink='#ff2e7e',card=css('--card');
   const X=i=>pl+(W-pl-pr)*(i+.5)/n,c=A.c,lo=Math.min(...c),hi=Math.max(...c),Y=v=>8+(hi-v)/(hi-lo||1)*(H-16);
@@ -479,7 +614,7 @@ async function boot(){
   try{LIST=await getJSON('data/list.json')}catch(e){$('nm').textContent='銘柄リストを読み込めませんでした';return}
   $('presets').innerHTML=LIST.tickers.map(t=>`<button class="ghost chip" data-p="${esc(t.code)}">${esc(t.name)}<small>${Math.round(t.close).toLocaleString('ja-JP')}円 ${pct(t.chg)}</small></button>`).join('');
   document.querySelectorAll('#presets button').forEach(b=>b.addEventListener('click',()=>open(b.dataset.p)));
-  market();
+  market();PK.refresh();
   try{setEvents(await getJSON('data/events.json'))}catch(e){}
   const want=LS.get('kc-last',null),first=LIST.tickers.find(t=>t.code===want)||LIST.tickers[0];
   if(first)open(first.code);
@@ -495,6 +630,15 @@ $('fadd').addEventListener('click',()=>{
 $('stop').addEventListener('change',()=>{const m=LS.get('kc-stop',{});const v=Number($('stop').value);if(v>0)m[cur]=v;else delete m[cur];LS.set('kc-stop',m);render()});
 $('memo').addEventListener('input',()=>{const m=LS.get('kc-memo',{});m[cur]=$('memo').value;LS.set('kc-memo',m)});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const PKA={isMac:false,
+  cur:()=>cur?curCode():null,
+  quote:c=>{const t=LIST&&LIST.tickers.find(t=>t.code===c);return t?{c:t.close,chg:t.chg,d:t.date,cur:t.cur||(/^\d[0-9A-Z]{2}[0-9A-Z]$/.test(c)?'JPY':'USD')}:null},
+  have:c=>!!(LIST&&LIST.tickers.find(t=>t.code===c)),
+  listed:()=>LIST?LIST.tickers:[],
+  symbols:()=>getJSON('data/symbols.json'),
+  fx:()=>getJSON('data/FX.json'),
+  openOther:null};
+PK.mount();
 boot();
 }
 </script>
