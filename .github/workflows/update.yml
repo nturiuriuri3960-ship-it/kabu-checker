@@ -12,6 +12,7 @@ on:
       - events/**
       - requests/**
       - .github/workflows/**
+      - scan_universe.json
       - scripts/**
 
 permissions:
@@ -32,6 +33,8 @@ jobs:
       - run: pip install --quiet yfinance pandas pdfplumber xlrd openpyxl
       - run: python scripts/update.py
       - run: python scripts/margin.py
+        continue-on-error: true
+      - run: python scripts/scan.py pm
         continue-on-error: true
       - name: 変更があればコミット
         run: |
