@@ -41,6 +41,7 @@ RULES = [  # (パターン, 点数, 理由の言葉)
     (r"初値", 4, "IPO"), (r"自社株買い|自己株", 3, "自社株買い"), (r"増配|記念配", 3, "増配"),
     (r"日経平均.{0,8}(\d{3,4})円(高|安)", 5, "日経平均の大きな動き"), (r"不祥事|不正|粉飾|行政処分|提訴", 5, "不祥事"),
 ]
+ROUNDUP = re.compile(r"本日の|一覧|まとめ|S高＝|S安＝|銘柄数|話題株ピックアップ|注目銘柄")
 PCT = re.compile(r"(\d{1,3}(?:\.\d)?)\s*[%％]\s*(高|安|上昇|下落)")
 NOISE = re.compile(r"株価・株式情報|掲示板|株つぶやき|ランキング\d*選|おすすめ銘柄|PR|【PR】|セミナー|年収|求人|福袋")
 
@@ -139,6 +140,9 @@ def score(title):
         if re.search(pat, title):
             s += pt
             why.append(w)
+    if ROUNDUP.search(title):  # 「本日のストップ高一覧」のようなまとめ記事は1つの話題ではないので下げる
+        s *= 0.35
+        why.append("まとめ記事")
     m = [float(x[0]) for x in PCT.findall(title)]
     if m:
         p = max(m)
