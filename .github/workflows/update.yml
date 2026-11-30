@@ -38,6 +38,8 @@ jobs:
         continue-on-error: true
       - run: python scripts/scan.py pm
         continue-on-error: true
+      - run: python scripts/news.py
+        continue-on-error: true
       - name: 変更があればコミット
         run: |
           git config user.name "github-actions[bot]"
