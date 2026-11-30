@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install --quiet yfinance pandas pdfplumber xlrd
+      - run: pip install --quiet yfinance pandas pdfplumber xlrd openpyxl
       - run: python scripts/update.py
       - run: python scripts/margin.py
         continue-on-error: true
